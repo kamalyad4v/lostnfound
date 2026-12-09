@@ -1,6 +1,10 @@
 export const BRAND = process.env.NEXT_PUBLIC_BRAND || "Reunite AI";
 export const TAGLINE = "Lost it. Found it. Reunited.";
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api";
+const rawApiUrl = process.env.NEXT_PUBLIC_API_URL;
+export const API_BASE =
+  rawApiUrl && !rawApiUrl.includes("localhost:8000") && !rawApiUrl.includes("127.0.0.1:8000")
+    ? rawApiUrl
+    : "/api";
 
 export interface CategoryOption {
   id: string;
