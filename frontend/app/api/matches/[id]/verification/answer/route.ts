@@ -8,12 +8,12 @@ import { createNotification, writeAuditLog } from "@/lib/server/audit";
 import { requireUser } from "@/lib/server/auth";
 import { dbQuery, dbQueryOne } from "@/lib/server/db";
 import { createOrGetHandover } from "@/lib/server/ai/pipeline";
-import { isClaimantOrOwner, loadMatchWithItems } from "@/lib/server/matchHelpers";
+import { isClaimantOrOwner, loadMatchWithItems, serializeHandover } from "@/lib/server/matchHelpers";
 import {
   ApiHttpError,
   assertSameOriginIfPresent,
+  checkRateLimit,
   handleApiError,
-  rateLimiter,
   withSecurityHeaders,
 } from "@/lib/server/security";
 
@@ -32,7 +32,7 @@ export async function POST(
     assertSameOriginIfPresent(req);
     const { id } = await context.params;
     const currentUser = await requireUser(req);
-    rateLimiter.check(`verif:answer:${currentUser.id}:${id}`, 10, 3600);
+    await checkRateLimit(`verif:answer:${currentUser.id}:${id}`, 10, 3600);
 
     const parsed = AnswerSchema.safeParse(await req.json());
     if (!parsed.success) {
@@ -123,6 +123,7 @@ export async function POST(
     let clarifyingUsed = Boolean(verif.clarifying_used);
     let updatedQuestions = questions;
     let matchState = loaded.match.state;
+    let initialHandover: ReturnType<typeof serializeHandover> | null = null;
 
     if (decoyPassed && trustScore >= 0.75) {
       result = "passed";
@@ -142,11 +143,15 @@ export async function POST(
           location: loaded.foundItem?.location_node || "LIBRARY",
           valueTier: loaded.foundItem?.value_tier || "medium",
         });
-        await createOrGetHandover({
+        const createdHandover = await createOrGetHandover({
           matchId: loaded.match.id,
           foundItem: loaded.foundItem,
           instructions: coord.handover_instructions,
           slots: coord.suggested_slots,
+        });
+        initialHandover = serializeHandover(createdHandover, true, {
+          plainOtp: createdHandover.plain_otp,
+          plainQrToken: createdHandover.plain_qr_token,
         });
         nextAction = "handover";
         await Promise.all([
@@ -267,6 +272,7 @@ export async function POST(
         grades: gradesDump,
         clarifying_question: clarifyingQuestion,
         match_state: matchState,
+        handover: initialHandover,
       }),
       true
     );

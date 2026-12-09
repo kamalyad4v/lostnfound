@@ -1,6 +1,6 @@
 .melli-home {
   --ink: #0d0b1a;
-  --muted-home: #4a4568;
+  --muted-home: #3f3a59;
   --lilac: #e7e3fb;
   --num: #cfc6f6;
   --num-dark: rgba(214, 203, 255, 0.55);
@@ -566,4 +566,11 @@ body.loaded .melli-home .hero__side {
   .melli-home .foot .brand {
     bottom: 150px;
   }
+}
+
+.melli-home a:focus-visible,
+.melli-home button:focus-visible {
+  outline: 2px solid #5b3bd1;
+  outline-offset: 3px;
+  border-radius: 4px;
 }

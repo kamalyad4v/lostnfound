@@ -43,7 +43,7 @@ export function LocationPicker({
 
       <div>
         <label htmlFor="loc-exact" className="w-label">
-          Exact spot <span className="opacity-60">(optional)</span>
+          Exact spot <span className="text-[var(--ink-60)]">(optional)</span>
         </label>
         <input
           id="loc-exact"

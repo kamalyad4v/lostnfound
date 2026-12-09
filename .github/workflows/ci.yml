@@ -9,6 +9,10 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      LOST_AND_FOUND_MOCK: "true"
+      DEMO_MODE: "false"
+      SECRET_KEY: "ci-verification-secret-key-32-bytes-long"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,15 +23,18 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+      - name: Run dependency security audit
+        working-directory: frontend
+        run: npm audit --audit-level=high
       - name: Run TypeScript typecheck
         working-directory: frontend
-        run: npx tsc --noEmit
+        run: npm run typecheck
       - name: Run ESLint
         working-directory: frontend
         run: npm run lint
-      - name: Run AI engine & security unit tests
+      - name: Run Vitest unit & security suite with coverage (mock mode)
         working-directory: frontend
-        run: npm test
+        run: npm run test:coverage
       - name: Build Next.js production bundle
         working-directory: frontend
         run: npm run build

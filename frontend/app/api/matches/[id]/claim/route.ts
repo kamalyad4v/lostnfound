@@ -6,7 +6,13 @@ import { itemToSignalDict } from "@/lib/server/ai/pipeline";
 import { createNotification, writeAuditLog } from "@/lib/server/audit";
 import { requireUser } from "@/lib/server/auth";
 import { dbQuery, dbQueryOne } from "@/lib/server/db";
-import { ApiHttpError, assertSameOriginIfPresent, handleApiError, withSecurityHeaders } from "@/lib/server/security";
+import {
+  ApiHttpError,
+  assertSameOriginIfPresent,
+  checkRateLimit,
+  handleApiError,
+  withSecurityHeaders,
+} from "@/lib/server/security";
 import type { DbItem } from "@/lib/server/serializers";
 
 export const runtime = "nodejs";
@@ -19,6 +25,7 @@ export async function POST(
     assertSameOriginIfPresent(req);
     const { id } = await context.params;
     const currentUser = await requireUser(req);
+    await checkRateLimit(`match:claim:${currentUser.id}`, 10, 3600);
     const foundItem = await dbQueryOne<DbItem>("SELECT * FROM items WHERE id = $1", [id]);
     if (!foundItem || foundItem.type !== "found") {
       throw new ApiHttpError(404, "FOUND_ITEM_NOT_FOUND", "Found item not found.");

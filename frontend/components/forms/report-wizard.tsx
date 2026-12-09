@@ -80,6 +80,7 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
 
   // Step 4
   const [consent, setConsent] = useState(true);
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; description?: string; timeFrom?: string; consent?: string }>({});
 
   const steps = [
     "What is it?",
@@ -89,26 +90,40 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
   ];
 
   const validateStep = (): boolean => {
+    const nextErrs: { title?: string; description?: string; timeFrom?: string; consent?: string } = {};
     if (step === 0) {
       if (title.trim().length < 2) {
-        toast.error("Please enter a short item title (at least 2 characters).");
+        const msg = "Please enter a short item title (at least 2 characters).";
+        nextErrs.title = msg;
+        setFieldErrors(nextErrs);
+        toast.error(msg);
         return false;
       }
       if (description.trim().length < 6) {
-        toast.error("Please add a brief description (at least 6 characters).");
+        const msg = "Please add a brief description (at least 6 characters).";
+        nextErrs.description = msg;
+        setFieldErrors(nextErrs);
+        toast.error(msg);
         return false;
       }
     }
     if (step === 2) {
       if (isLost && new Date(timeFrom) > new Date(timeTo)) {
-        toast.error("'Last seen from' must be earlier than 'Last seen until'.");
+        const msg = "'Last seen from' must be earlier than 'Last seen until'.";
+        nextErrs.timeFrom = msg;
+        setFieldErrors(nextErrs);
+        toast.error(msg);
         return false;
       }
     }
     if (step === 3 && !consent) {
-      toast.error("Please confirm the accuracy checkbox before submitting.");
+      const msg = "Please confirm the accuracy checkbox before submitting.";
+      nextErrs.consent = msg;
+      setFieldErrors(nextErrs);
+      toast.error(msg);
       return false;
     }
+    setFieldErrors({});
     return true;
   };
 
@@ -241,8 +256,8 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
                   />
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-center px-4">
-                    <CategoryIcon category={category} className="h-10 w-10 text-[#1E1B1A]/45" />
-                    <span className="w-mono text-[10px] uppercase tracking-widest text-[rgba(30,27,26,0.5)]">
+                    <CategoryIcon category={category} className="h-10 w-10 text-[#1E1B1A]/65" />
+                    <span className="w-mono text-[10px] uppercase tracking-widest text-[var(--ink-60)]">
                       {previewUrl ? "Photo attached" : "Archival Preview · Add Photo"}
                     </span>
                   </div>
@@ -256,10 +271,10 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
                 <p className="w-serif text-base font-medium text-[#1E1B1A] truncate">
                   {title.trim() || (isLost ? "Untitled lost item" : "Untitled found item")}
                 </p>
-                <p className="w-serif text-xs italic text-[rgba(30,27,26,0.62)]">
+                <p className="w-serif text-xs italic text-[var(--ink-60)]">
                   {catLabel} · {color} {brand.trim() ? `· ${brand.trim()}` : ""}
                 </p>
-                <div className="flex items-center justify-between pt-2 border-t border-[rgba(30,27,26,0.12)] w-mono text-[10px] uppercase tracking-wider text-[rgba(30,27,26,0.6)]">
+                <div className="flex items-center justify-between pt-2 border-t border-[rgba(30,27,26,0.18)] w-mono text-[10px] uppercase tracking-wider text-[var(--ink-60)]">
                   <span>{locationNode}</span>
                   <span>
                     {marks.length + contents.length} private clues
@@ -289,9 +304,19 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
                           : "e.g. Black leather bifold wallet"
                       }
                       value={title}
-                      onChange={(e) => setTitle(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.title)}
+                      aria-describedby={fieldErrors.title ? "item-title-error" : undefined}
+                      onChange={(e) => {
+                        setTitle(e.target.value);
+                        if (fieldErrors.title) setFieldErrors((p) => ({ ...p, title: undefined }));
+                      }}
                       className="w-input h-11"
                     />
+                    {fieldErrors.title && (
+                      <p id="item-title-error" role="alert" className="mt-1 text-xs font-medium text-[#B91C1C]">
+                        {fieldErrors.title}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -340,7 +365,7 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
 
                     <div>
                       <label htmlFor="item-brand" className="w-label">
-                        Brand <span className="opacity-55">(optional)</span>
+                        Brand <span className="text-[var(--ink-60)]">(optional)</span>
                       </label>
                       <input
                         id="item-brand"
@@ -361,14 +386,24 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
                       rows={3}
                       placeholder="Describe the item's appearance and how/where it went missing or was spotted..."
                       value={description}
-                      onChange={(e) => setDescription(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.description)}
+                      aria-describedby={fieldErrors.description ? "item-desc-error" : undefined}
+                      onChange={(e) => {
+                        setDescription(e.target.value);
+                        if (fieldErrors.description) setFieldErrors((p) => ({ ...p, description: undefined }));
+                      }}
                       className="w-textarea min-h-[104px]"
                     />
+                    {fieldErrors.description && (
+                      <p id="item-desc-error" role="alert" className="mt-1 text-xs font-medium text-[#B91C1C]">
+                        {fieldErrors.description}
+                      </p>
+                    )}
                   </div>
 
                   <div>
                     <label className="w-label">
-                      Photos <span className="opacity-55">(optional, strongly recommended)</span>
+                      Photos <span className="text-[var(--ink-60)]">(optional, strongly recommended)</span>
                     </label>
                     <PhotoDropzone files={photos} onChange={setPhotos} />
                   </div>
@@ -423,7 +458,7 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
                   <div>
                     <label htmlFor="item-ident" className="w-label">
                       Engraved / printed name, roll number, or serial{" "}
-                      <span className="opacity-55">(optional)</span>
+                      <span className="text-[var(--ink-60)]">(optional)</span>
                     </label>
                     <input
                       id="item-ident"
@@ -437,7 +472,7 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
                   <div>
                     <label htmlFor="item-extra" className="w-label">
                       Anything else only the owner would know{" "}
-                      <span className="opacity-55">(optional)</span>
+                      <span className="text-[var(--ink-60)]">(optional)</span>
                     </label>
                     <input
                       id="item-extra"

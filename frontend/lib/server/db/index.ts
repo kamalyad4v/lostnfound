@@ -1,6 +1,6 @@
 import { attachDatabasePool } from "@vercel/functions";
 import { Pool, PoolClient, QueryResult, QueryResultRow } from "pg";
-import { getServerConfig } from "./config";
+import { getServerConfig } from "../config";
 
 declare global {
   var __reunitePgPool: Pool | undefined;
@@ -130,15 +130,27 @@ export async function ensureSchema(): Promise<void> {
         location VARCHAR(200) NOT NULL DEFAULT 'Security Desk (Main Gate)',
         slot_options JSONB NOT NULL DEFAULT '[]'::jsonb,
         chosen_slot VARCHAR(120),
-        qr_token VARCHAR(120) NOT NULL,
+        qr_token VARCHAR(120),
+        qr_token_hash VARCHAR(128),
         otp_hash VARCHAR(255) NOT NULL,
-        otp_code VARCHAR(12) NOT NULL,
+        otp_code VARCHAR(12),
+        otp_attempts INTEGER NOT NULL DEFAULT 0,
+        otp_locked_until TIMESTAMPTZ,
+        expires_at TIMESTAMPTZ,
+        used_at TIMESTAMPTZ,
         instructions TEXT NOT NULL DEFAULT '',
         holder_confirmed BOOLEAN NOT NULL DEFAULT false,
         owner_confirmed BOOLEAN NOT NULL DEFAULT false,
         completed_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )`,
+      `ALTER TABLE handovers ALTER COLUMN qr_token DROP NOT NULL`,
+      `ALTER TABLE handovers ALTER COLUMN otp_code DROP NOT NULL`,
+      `ALTER TABLE handovers ADD COLUMN IF NOT EXISTS qr_token_hash VARCHAR(128)`,
+      `ALTER TABLE handovers ADD COLUMN IF NOT EXISTS otp_attempts INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE handovers ADD COLUMN IF NOT EXISTS otp_locked_until TIMESTAMPTZ`,
+      `ALTER TABLE handovers ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ`,
+      `ALTER TABLE handovers ADD COLUMN IF NOT EXISTS used_at TIMESTAMPTZ`,
       `CREATE TABLE IF NOT EXISTS notifications (
         id VARCHAR(36) PRIMARY KEY,
         user_id VARCHAR(36) NOT NULL REFERENCES users(id),
@@ -160,6 +172,30 @@ export async function ensureSchema(): Promise<void> {
         reason TEXT,
         ts TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )`,
+      `CREATE TABLE IF NOT EXISTS rate_limits (
+        key VARCHAR(180) PRIMARY KEY,
+        window_start TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        hits INTEGER NOT NULL DEFAULT 1
+      )`,
+      `CREATE TABLE IF NOT EXISTS ai_cache (
+        cache_key VARCHAR(160) PRIMARY KEY,
+        value JSONB NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`,
+      `CREATE INDEX IF NOT EXISTS ix_items_category ON items(category)`,
+      `CREATE INDEX IF NOT EXISTS ix_items_status ON items(status)`,
+      `CREATE INDEX IF NOT EXISTS ix_items_created_at ON items(created_at DESC)`,
+      `CREATE INDEX IF NOT EXISTS ix_items_type_status_cat ON items(type, status, category)`,
+      `CREATE INDEX IF NOT EXISTS ix_matches_lost_id ON matches(lost_item_id)`,
+      `CREATE INDEX IF NOT EXISTS ix_matches_found_id ON matches(found_item_id)`,
+      `CREATE INDEX IF NOT EXISTS ix_matches_claimant_id ON matches(claimant_id)`,
+      `CREATE INDEX IF NOT EXISTS ix_matches_state ON matches(state)`,
+      `CREATE INDEX IF NOT EXISTS ix_verifications_claimant_id ON verifications(claimant_id)`,
+      `CREATE INDEX IF NOT EXISTS ix_handovers_otp_hash ON handovers(otp_hash)`,
+      `CREATE INDEX IF NOT EXISTS ix_handovers_qr_hash ON handovers(qr_token_hash)`,
+      `CREATE INDEX IF NOT EXISTS ix_notifications_user_read ON notifications(user_id, read)`,
+      `CREATE INDEX IF NOT EXISTS ix_audit_logs_entity_ts ON audit_logs(entity_id, ts DESC)`,
+      `CREATE INDEX IF NOT EXISTS ix_rate_limits_window ON rate_limits(window_start)`,
     ];
     for (const stmt of ddlStatements) {
       await pool.query(stmt);
@@ -178,29 +214,58 @@ function isTransientDbError(err: unknown): boolean {
     msg.includes("connection terminated") ||
     msg.includes("connection timeout") ||
     msg.includes("econnreset") ||
-    msg.includes("etimedout")
+    msg.includes("etimedout") ||
+    msg.includes("enetunreach") ||
+    msg.includes("eai_again")
   );
+}
+
+export interface DbMockHandler {
+  query: <T extends QueryResultRow = QueryResultRow>(
+    sql: string,
+    params?: unknown[]
+  ) => Promise<QueryResult<T>>;
+  queryOne: <T extends QueryResultRow = QueryResultRow>(
+    sql: string,
+    params?: unknown[]
+  ) => Promise<T | null>;
+}
+
+let testDbMock: DbMockHandler | null = null;
+
+/** Register a deterministic DB mock inside isolated unit tests only. */
+export function setDbMockForTests(handler: DbMockHandler | null): void {
+  if (process.env.NODE_ENV !== "test" && process.env.REUNITE_TESTING !== "true") {
+    throw new Error("DB mocking is only permitted in test mode.");
+  }
+  testDbMock = handler;
 }
 
 export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
   sql: string,
   params: unknown[] = []
 ): Promise<QueryResult<T>> {
+  if (testDbMock) return testDbMock.query<T>(sql, params);
   await ensureSchema();
-  try {
-    return await getPool().query<T>(sql, params);
-  } catch (err) {
-    if (isTransientDbError(err)) {
-      return getPool().query<T>(sql, params);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await getPool().query<T>(sql, params);
+    } catch (err) {
+      if (attempt < 2 && isTransientDbError(err)) {
+        await new Promise((r) => setTimeout(r, 400));
+        continue;
+      }
+      throw err;
     }
-    throw err;
   }
+  throw new Error("Database query exhausted transient retries.");
 }
 
 export async function dbQueryOne<T extends QueryResultRow = QueryResultRow>(
   sql: string,
   params: unknown[] = []
 ): Promise<T | null> {
+  if (testDbMock) return testDbMock.queryOne<T>(sql, params);
   const res = await dbQuery<T>(sql, params);
   return res.rows[0] ?? null;
 }

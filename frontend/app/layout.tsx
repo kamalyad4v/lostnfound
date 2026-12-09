@@ -48,7 +48,10 @@ const dmMono = DM_Mono({
   display: "swap",
 });
 
+const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: `${BRAND} – ${TAGLINE}`,
   description:
     "Multi-agent AI campus Lost & Found platform that matches lost and found items using visual, text, OCR, location, and timing signals, then verifies ownership securely.",

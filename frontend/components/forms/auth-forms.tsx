@@ -55,6 +55,8 @@ export function LoginForm({
   const [showPw, setShowPw] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
+  const demoEnabled = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
   const {
     register,
     handleSubmit,
@@ -105,10 +107,14 @@ export function LoginForm({
           type="email"
           autoComplete="email"
           placeholder="aarav@aurora.edu"
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? "login-email-error" : undefined}
           {...register("email")}
         />
         {errors.email && (
-          <p className="text-xs text-[var(--red)]">{errors.email.message}</p>
+          <p id="login-email-error" className="text-xs text-[var(--red)]">
+            {errors.email.message}
+          </p>
         )}
       </div>
 
@@ -123,6 +129,8 @@ export function LoginForm({
             autoComplete="current-password"
             placeholder="••••••••"
             className="pr-10"
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "login-password-error" : undefined}
             {...register("password")}
           />
           <button
@@ -135,7 +143,9 @@ export function LoginForm({
           </button>
         </div>
         {errors.password && (
-          <p className="text-xs text-[var(--red)]">{errors.password.message}</p>
+          <p id="login-password-error" className="text-xs text-[var(--red)]">
+            {errors.password.message}
+          </p>
         )}
       </div>
 
@@ -144,31 +154,22 @@ export function LoginForm({
         Log in
       </Button>
 
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-[11px] text-[var(--muted)] space-y-1.5">
-        <p className="font-semibold text-[var(--fg)]">Quick Demo Credentials:</p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setValue("email", "aarav@aurora.edu");
-              setValue("password", "User@12345");
-            }}
-            className="rounded-lg bg-[var(--card)] border border-[var(--border)] px-2 py-1 font-medium hover:border-[var(--teal)] cursor-pointer"
-          >
-            Student (Aarav)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setValue("email", "admin@reunite.local");
-              setValue("password", "Admin@12345");
-            }}
-            className="rounded-lg bg-[var(--card)] border border-[var(--border)] px-2 py-1 font-medium hover:border-[var(--amber)] cursor-pointer"
-          >
-            Security Desk Admin
-          </button>
+      {demoEnabled && (
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-[11px] text-[var(--muted)] space-y-1.5">
+          <p className="font-semibold text-[var(--fg)]">Sandbox Demo Quick-Fill (Student):</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setValue("email", "aarav@aurora.edu");
+              }}
+              className="rounded-lg bg-[var(--card)] border border-[var(--border)] px-2 py-1 font-medium hover:border-[var(--teal)] cursor-pointer"
+            >
+              Prefill Sample Student Email
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {onSwitchToSignup && (
         <p className="text-center text-xs text-[var(--muted)]">
@@ -248,8 +249,18 @@ export function SignupForm({
         <label htmlFor="signup-name" className="text-xs font-semibold text-[var(--fg)]">
           Full Name *
         </label>
-        <Input id="signup-name" placeholder="Ananya Verma" {...register("name")} />
-        {errors.name && <p className="text-xs text-[var(--red)]">{errors.name.message}</p>}
+        <Input
+          id="signup-name"
+          placeholder="Ananya Verma"
+          aria-invalid={Boolean(errors.name)}
+          aria-describedby={errors.name ? "signup-name-error" : undefined}
+          {...register("name")}
+        />
+        {errors.name && (
+          <p id="signup-name-error" className="text-xs text-[var(--red)]">
+            {errors.name.message}
+          </p>
+        )}
       </div>
 
       <div className="space-y-1">
@@ -260,9 +271,15 @@ export function SignupForm({
           id="signup-email"
           type="email"
           placeholder="ananya@aurora.edu"
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? "signup-email-error" : undefined}
           {...register("email")}
         />
-        {errors.email && <p className="text-xs text-[var(--red)]">{errors.email.message}</p>}
+        {errors.email && (
+          <p id="signup-email-error" className="text-xs text-[var(--red)]">
+            {errors.email.message}
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -290,6 +307,8 @@ export function SignupForm({
             type={showPw ? "text" : "password"}
             placeholder="At least 8 characters"
             className="pr-10"
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "signup-password-error" : undefined}
             {...register("password")}
           />
           <button
@@ -315,7 +334,9 @@ export function SignupForm({
           </div>
         )}
         {errors.password && (
-          <p className="text-xs text-[var(--red)]">{errors.password.message}</p>
+          <p id="signup-password-error" className="text-xs text-[var(--red)]">
+            {errors.password.message}
+          </p>
         )}
       </div>
 

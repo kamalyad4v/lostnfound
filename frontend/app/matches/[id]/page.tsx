@@ -23,7 +23,7 @@ import type {
   VerificationQuestion,
   VerificationStart,
 } from "@/lib/types";
-import { formatDateTime, getCategoryLabel } from "@/lib/utils";
+import { buildItemAltText, formatDateTime, getCategoryLabel, optimizeCloudinaryUrl } from "@/lib/utils";
 import { AuthGuard } from "@/components/layout/auth-guard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -51,6 +51,7 @@ function MatchDetailContent() {
   const [startingVerif, setStartingVerif] = useState(false);
   const [submittingVerif, setSubmittingVerif] = useState(false);
   const [lastGrades, setLastGrades] = useState<VerificationAnswerResult["grades"]>([]);
+  const [ephemeralHandover, setEphemeralHandover] = useState<Handover | null>(null);
   const startedAtRef = useRef<number | null>(null);
 
   const { data: match, isLoading, isError } = useQuery<MatchRecord>({
@@ -123,6 +124,9 @@ function MatchDetailContent() {
       setLastGrades(res.grades);
 
       if (res.next === "handover") {
+        if (res.handover) {
+          setEphemeralHandover(res.handover);
+        }
         toast.success("Ownership verified! Handover QR & OTP unlocked.");
       } else if (res.next === "human_review") {
         toast.info("Verification passed — queued for Security Desk confirmation.");
@@ -172,7 +176,15 @@ function MatchDetailContent() {
     );
   }
 
-  const handover = match.handover || handoverData;
+  const baseHandover = match.handover || handoverData;
+  const handover =
+    baseHandover && ephemeralHandover
+      ? {
+          ...baseHandover,
+          qr_token: baseHandover.qr_token || ephemeralHandover.qr_token,
+          otp_code: baseHandover.otp_code || ephemeralHandover.otp_code,
+        }
+      : baseHandover || ephemeralHandover || undefined;
   const lost = match.lost_item;
   const found = match.found_item;
   const isClaimantOrAdmin = match.viewer_role_in_match !== "finder";
@@ -221,11 +233,11 @@ function MatchDetailContent() {
                   </div>
                   {lost.photos[0] && (
                     <Image
-                      src={lost.photos[0]}
-                      alt={lost.title}
+                      src={optimizeCloudinaryUrl(lost.photos[0], 600)}
+                      alt={buildItemAltText(lost)}
                       width={520}
                       height={224}
-                      unoptimized
+                      unoptimized={lost.photos[0].startsWith("data:")}
                       className="h-28 w-full rounded-xl object-cover"
                     />
                   )}
@@ -248,11 +260,11 @@ function MatchDetailContent() {
                   </div>
                   {found.photos[0] && !found.sensitive_photo && found.photo_public ? (
                     <Image
-                      src={found.photos[0]}
-                      alt={found.title}
+                      src={optimizeCloudinaryUrl(found.photos[0], 600)}
+                      alt={buildItemAltText(found)}
                       width={520}
                       height={224}
-                      unoptimized
+                      unoptimized={found.photos[0].startsWith("data:")}
                       className="h-28 w-full rounded-xl object-cover"
                     />
                   ) : null}

@@ -1,5 +1,5 @@
-import { BeeHome } from "@/components/home/bee-home";
+import { HomeShell } from "@/components/home/home-shell";
 
 export default function HomePage() {
-  return <BeeHome />;
+  return <HomeShell />;
 }

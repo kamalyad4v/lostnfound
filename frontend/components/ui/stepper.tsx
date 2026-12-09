@@ -28,7 +28,7 @@ export function Stepper({
                         ? "bg-[#5B3BD1] text-white"
                         : active
                         ? "bg-[#1E1B1A] text-white ring-4 ring-[#E8DCC4]"
-                        : "border border-[rgba(30,27,26,0.3)] bg-[#FAF5EC] text-[rgba(30,27,26,0.6)]"
+                        : "border border-[rgba(30,27,26,0.45)] bg-[#FAF5EC] text-[#1E1B1A]"
                       : done
                       ? "bg-[var(--green)] text-white"
                       : active
@@ -44,7 +44,7 @@ export function Stepper({
                     isSilk
                       ? cn(
                           "uppercase tracking-wider",
-                          active ? "font-semibold text-[#1E1B1A]" : "text-[rgba(30,27,26,0.55)]"
+                          active ? "font-semibold text-[#1E1B1A]" : "text-[#3D3734]"
                         )
                       : cn(
                           "font-semibold",

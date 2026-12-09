@@ -36,3 +36,33 @@ export function getCategoryLabel(category: string): string {
   const found = CATEGORIES.find((c) => c.id === category);
   return found ? found.label : category.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
 }
+
+/** Apply Cloudinary f_auto,q_auto responsive transform when URL targets Cloudinary CDN. */
+export function optimizeCloudinaryUrl(url: string, width = 800): string {
+  if (!url || !url.includes("res.cloudinary.com") || !url.includes("/image/upload/")) {
+    return url;
+  }
+  if (url.includes("/image/upload/f_auto")) return url;
+  return url.replace("/image/upload/", `/image/upload/f_auto,q_auto,w_${width},c_limit/`);
+}
+
+/** Build descriptive alt text from AI vision/public metadata for accessible item thumbnails. */
+export function buildItemAltText(item: {
+  title: string;
+  category: string;
+  color?: string | null;
+  location_node?: string;
+  public_profile?: Record<string, unknown> | null;
+  hidden_profile?: Record<string, unknown> | null;
+}): string {
+  const visual = typeof item.hidden_profile?.visual_description === "string"
+    ? item.hidden_profile.visual_description.trim()
+    : "";
+  if (visual) return visual;
+  const pubDesc = typeof item.public_profile?.public_description === "string"
+    ? item.public_profile.public_description.trim()
+    : "";
+  if (pubDesc) return `${item.title} — ${pubDesc}`;
+  const parts = [item.color, getCategoryLabel(item.category), item.location_node ? `near ${item.location_node}` : ""].filter(Boolean);
+  return `${item.title} (${parts.join(" ")})`;
+}

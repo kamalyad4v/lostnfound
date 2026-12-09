@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { GoogleGenAI, type Part, type Schema } from "@google/genai";
 import sharp from "sharp";
 import { getServerConfig } from "../config";
+import { dbQuery, dbQueryOne } from "../db";
 import { mockEmbedText } from "./mockClient";
 
 class GeminiClientWrapper {
@@ -12,6 +13,41 @@ class GeminiClientWrapper {
   private proBlockedUntil = 0;
   lastUsedMock = false;
   lastProvider = "uninitialized";
+
+  private async getSharedCache<T>(key: string): Promise<T | null> {
+    if (this.cache.has(key)) return this.cache.get(key) as T;
+    const cfg = getServerConfig();
+    if (cfg.TESTING || (!cfg.DATABASE_URL && !cfg.DATABASE_URL_UNPOOLED)) return null;
+    try {
+      const row = await dbQueryOne<{ value: T }>(
+        "SELECT value FROM ai_cache WHERE cache_key = $1",
+        [key]
+      );
+      if (row?.value !== undefined) {
+        this.cache.set(key, row.value);
+        return row.value;
+      }
+    } catch {
+      // Cache lookup failure should not block inference
+    }
+    return null;
+  }
+
+  private async setSharedCache(key: string, val: unknown): Promise<void> {
+    this.cache.set(key, val);
+    const cfg = getServerConfig();
+    if (cfg.TESTING || (!cfg.DATABASE_URL && !cfg.DATABASE_URL_UNPOOLED)) return;
+    try {
+      await dbQuery(
+        `INSERT INTO ai_cache (cache_key, value, created_at)
+         VALUES ($1, $2::jsonb, NOW())
+         ON CONFLICT (cache_key) DO UPDATE SET value = EXCLUDED.value, created_at = NOW()`,
+        [key, JSON.stringify(val)]
+      );
+    } catch {
+      // Ignore cache write failures cleanly
+    }
+  }
 
   private async withSemaphore<T>(fn: () => Promise<T>): Promise<T> {
     if (this.activeCalls >= 3) {
@@ -113,15 +149,16 @@ class GeminiClientWrapper {
       labeled: params.labeledPhotos || [],
       mock: cfg.mockMode,
     });
-    if (this.cache.has(key)) {
-      return this.cache.get(key) as T;
+    const hit = await this.getSharedCache<T>(key);
+    if (hit !== null) {
+      return hit;
     }
 
     if (cfg.mockMode) {
       this.lastUsedMock = true;
       this.lastProvider = "mock";
       const res = await params.fallbackFn();
-      this.cache.set(key, res);
+      await this.setSharedCache(key, res);
       return res;
     }
 
@@ -189,7 +226,7 @@ class GeminiClientWrapper {
               const parsed = JSON.parse(text) as T;
               this.lastUsedMock = false;
               this.lastProvider = name;
-              this.cache.set(key, parsed);
+              await this.setSharedCache(key, parsed);
               return parsed;
             } catch (err) {
               const msg = String(err).toLowerCase();

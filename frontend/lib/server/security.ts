@@ -3,8 +3,25 @@ import bcrypt from "bcryptjs";
 import { jwtVerify, SignJWT } from "jose";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerConfig } from "./config";
+import { dbQuery } from "./db";
 
 export const COOKIE_NAME = "reunite_token";
+
+export function hashSecretToken(raw: string): string {
+  return crypto
+    .createHmac("sha256", getServerConfig().SECRET_KEY)
+    .update(raw.trim())
+    .digest("hex");
+}
+
+export function timingSafeEqualHex(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
+  } catch {
+    return false;
+  }
+}
 
 export function hashPassword(password: string): string {
   return bcrypt.hashSync(password, 10);
@@ -105,6 +122,49 @@ export class RateLimiter {
 
 export const rateLimiter = new RateLimiter();
 
+/**
+ * Shared serverless rate limiter backed by Neon Postgres (`rate_limits` table),
+ * falling back to in-memory sliding window when running isolated unit tests without a DB.
+ */
+export async function checkRateLimit(
+  key: string,
+  limit: number,
+  windowSeconds: number,
+  force = false
+): Promise<void> {
+  const cfg = getServerConfig();
+  if (cfg.TESTING && !force) return;
+
+  if (!cfg.DATABASE_URL && !cfg.DATABASE_URL_UNPOOLED) {
+    rateLimiter.check(key, limit, windowSeconds, force);
+    return;
+  }
+
+  const res = await dbQuery<{ hits: number }>(
+    `INSERT INTO rate_limits (key, window_start, hits)
+     VALUES ($1, NOW(), 1)
+     ON CONFLICT (key) DO UPDATE SET
+       hits = CASE
+         WHEN rate_limits.window_start + make_interval(secs => $2) <= NOW() THEN 1
+         ELSE rate_limits.hits + 1
+       END,
+       window_start = CASE
+         WHEN rate_limits.window_start + make_interval(secs => $2) <= NOW() THEN NOW()
+         ELSE rate_limits.window_start
+       END
+     RETURNING hits`,
+    [key, windowSeconds]
+  );
+
+  if ((res.rows[0]?.hits ?? 1) > limit) {
+    throw new ApiHttpError(
+      429,
+      "RATE_LIMITED",
+      "Too many requests. Please wait a moment and try again."
+    );
+  }
+}
+
 export function clientIp(req: NextRequest): string {
   const xff = req.headers.get("x-forwarded-for");
   if (xff) return xff.split(",")[0].trim();
@@ -122,13 +182,34 @@ export class ApiHttpError extends Error {
   }
 }
 
-export function withSecurityHeaders(res: NextResponse, sensitive = false): NextResponse {
+export const CSP_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://d8j0ntlcm91z4.cloudfront.net",
+  "font-src 'self' data:",
+  "connect-src 'self' blob: https://d8j0ntlcm91z4.cloudfront.net https://res.cloudinary.com",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
+export function withSecurityHeaders(
+  res: NextResponse,
+  sensitive = false,
+  cacheControlPublic?: string
+): NextResponse {
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("X-Frame-Options", "DENY");
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  res.headers.set("Content-Security-Policy", CSP_POLICY);
   if (sensitive) {
     res.headers.set("Cache-Control", "no-store");
+  } else if (cacheControlPublic) {
+    res.headers.set("Cache-Control", cacheControlPublic);
   }
   return res;
 }

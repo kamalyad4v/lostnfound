@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { writeAuditLog } from "@/lib/server/audit";
 import { type DbUser, requireUser, serializeUserPublic } from "@/lib/server/auth";
 import { dbQuery } from "@/lib/server/db";
-import { ApiHttpError, assertSameOriginIfPresent, handleApiError, withSecurityHeaders } from "@/lib/server/security";
+import {
+  ApiHttpError,
+  assertSameOriginIfPresent,
+  checkRateLimit,
+  handleApiError,
+  withSecurityHeaders,
+} from "@/lib/server/security";
 import { saveValidatedImage } from "@/lib/server/storage";
 
 export const runtime = "nodejs";
@@ -11,6 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     assertSameOriginIfPresent(req);
     const currentUser = await requireUser(req);
+    await checkRateLimit(`avatar:upload:${currentUser.id}`, 10, 3600);
     const form = await req.formData();
     const file = form.get("file");
     if (!(file instanceof File)) {

@@ -2,13 +2,16 @@
   "name": "reunite-ai",
   "version": "1.0.0",
   "private": true,
-  "description": "Reunite AI – 100% Next.js Full-Stack Multi-Agent AI Campus Lost & Found Platform",
+  "description": "Reunite AI – Multi-Agent AI Campus Lost & Found Platform (Next.js App Router + Neon Postgres + Google Gemini)",
   "scripts": {
-    "dev": "cd frontend && npm run dev",
-    "build": "cd frontend && npm run build",
-    "start": "cd frontend && npm run start",
-    "seed": "cd frontend && npm run seed",
-    "test": "cd frontend && npm test && npm run typecheck && npm run lint",
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix frontend run start",
+    "seed": "npm --prefix frontend run seed",
+    "test": "npm --prefix frontend run test",
+    "test:coverage": "npm --prefix frontend run test:coverage",
+    "lint": "npm --prefix frontend run lint",
+    "typecheck": "npm --prefix frontend run typecheck",
     "test:e2e": "node scripts/e2e-verify.mjs"
   },
   "devDependencies": {

@@ -1,9 +1,11 @@
+import { getServerConfig } from "../../config";
 import { dbQuery } from "../../db";
 import type { DbItem } from "../../serializers";
 import { areCategoriesCompatible, cosineSimilarity } from "./signals";
 
 /** Stage-1 Retrieval: hard filters + embedding similarity -> Top-K opposite-type candidates. */
 export async function retrieveTopCandidates(sourceItem: DbItem, limit = 20): Promise<DbItem[]> {
+  const cfg = getServerConfig();
   const oppositeType = sourceItem.type === "lost" ? "found" : "lost";
   const res = await dbQuery<DbItem>(
     `SELECT * FROM items WHERE type = $1 AND status IN ('open', 'matched')`,
@@ -13,6 +15,10 @@ export async function retrieveTopCandidates(sourceItem: DbItem, limit = 20): Pro
   const ranked: Array<{ score: number; item: DbItem }> = [];
   for (const cand of res.rows) {
     if (cand.id === sourceItem.id) continue;
+    // Prevent matching a user's own lost/found submissions in production to avoid self-verification bypass
+    if (!cfg.DEMO_MODE && sourceItem.user_id && cand.user_id === sourceItem.user_id) {
+      continue;
+    }
     if (!areCategoriesCompatible(sourceItem.category, cand.category)) continue;
 
     // Temporal hard filter: found item cannot precede lost window start

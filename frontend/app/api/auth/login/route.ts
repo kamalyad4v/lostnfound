@@ -6,10 +6,10 @@ import { dbQueryOne } from "@/lib/server/db";
 import {
   ApiHttpError,
   assertSameOriginIfPresent,
+  checkRateLimit,
   clientIp,
   createAccessToken,
   handleApiError,
-  rateLimiter,
   setAuthCookie,
   verifyPassword,
   withSecurityHeaders,
@@ -25,7 +25,7 @@ const LoginSchema = z.object({
 export async function POST(req: NextRequest) {
   try {
     assertSameOriginIfPresent(req);
-    rateLimiter.check(`auth:login:${clientIp(req)}`, 5, 60);
+    await checkRateLimit(`auth:login:${clientIp(req)}`, 5, 60);
 
     const parsed = LoginSchema.safeParse(await req.json());
     if (!parsed.success) {

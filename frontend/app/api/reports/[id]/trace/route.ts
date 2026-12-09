@@ -1,25 +1,46 @@
 import { NextRequest } from "next/server";
 import { executePipelineForItem } from "@/lib/server/ai/pipeline";
 import { traceBus, type TraceEvent } from "@/lib/server/ai/trace";
+import { requireUser } from "@/lib/server/auth";
 import { dbQueryOne } from "@/lib/server/db";
-import { apiError } from "@/lib/server/security";
+import { apiError, handleApiError } from "@/lib/server/security";
 import type { DbItem } from "@/lib/server/serializers";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+function sanitizeTraceEvent(evt: TraceEvent): TraceEvent {
+  if (!evt.payload || typeof evt.payload !== "object") return evt;
+  const cleanPayload = { ...evt.payload };
+  delete cleanPayload.hidden_profile;
+  delete cleanPayload.identifiers;
+  delete cleanPayload.expected_answer;
+  return { ...evt, payload: cleanPayload };
+}
+
 function formatSse(evt: TraceEvent): string {
-  return `event: ${evt.event}\ndata: ${JSON.stringify(evt)}\n\n`;
+  return `event: ${evt.event}\ndata: ${JSON.stringify(sanitizeTraceEvent(evt))}\n\n`;
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await context.params;
-  const item = await dbQueryOne<DbItem>("SELECT id, status FROM items WHERE id = $1", [id]);
-  if (!item) {
-    return apiError(404, "REPORT_NOT_FOUND", "Report not found.");
+  let item: DbItem | null = null;
+  let id = "";
+  try {
+    const params = await context.params;
+    id = params.id;
+    const viewer = await requireUser(req);
+    item = await dbQueryOne<DbItem>("SELECT id, user_id, status FROM items WHERE id = $1", [id]);
+    if (!item) {
+      return apiError(404, "REPORT_NOT_FOUND", "Report not found.");
+    }
+    if (viewer.id !== item.user_id && viewer.role !== "admin") {
+      return apiError(403, "FORBIDDEN", "Not authorized to stream trace for this report.");
+    }
+  } catch (err) {
+    return handleApiError(err);
   }
 
   const encoder = new TextEncoder();

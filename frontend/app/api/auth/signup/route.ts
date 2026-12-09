@@ -7,11 +7,11 @@ import { dbQuery, dbQueryOne } from "@/lib/server/db";
 import {
   ApiHttpError,
   assertSameOriginIfPresent,
+  checkRateLimit,
   clientIp,
   createAccessToken,
   handleApiError,
   hashPassword,
-  rateLimiter,
   setAuthCookie,
   withSecurityHeaders,
 } from "@/lib/server/security";
@@ -21,7 +21,7 @@ export const runtime = "nodejs";
 const SignupSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email(),
-  password: z.string().min(6).max(128),
+  password: z.string().min(8).max(128),
   reg_no: z.string().max(64).optional().nullable(),
   department: z.string().max(120).optional().nullable(),
 });
@@ -29,7 +29,7 @@ const SignupSchema = z.object({
 export async function POST(req: NextRequest) {
   try {
     assertSameOriginIfPresent(req);
-    rateLimiter.check(`auth:signup:${clientIp(req)}`, 5, 60);
+    await checkRateLimit(`auth:signup:${clientIp(req)}`, 5, 60);
 
     const parsed = SignupSchema.safeParse(await req.json());
     if (!parsed.success) {

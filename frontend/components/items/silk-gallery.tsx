@@ -22,7 +22,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { ApiError, apiFetch } from "@/lib/api";
 import { BRAND } from "@/lib/constants";
 import type { CampusNode, Item } from "@/lib/types";
-import { formatDateTime, getCategoryLabel, timeAgo } from "@/lib/utils";
+import { buildItemAltText, formatDateTime, getCategoryLabel, optimizeCloudinaryUrl, timeAgo } from "@/lib/utils";
 import { FilterBar, type FilterState } from "./filter-bar";
 import { CategoryIcon } from "./category-icon";
 import "./silk-gallery.css";
@@ -241,7 +241,24 @@ export function SilkGalleryCatalog({
   const enterRef = useRef<HTMLButtonElement>(null);
 
   const [entered, setEntered] = useState(false);
-  const [viewMode, setViewMode] = useState<"gallery" | "list">("gallery");
+  const [noWebglMode] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const navExtra = navigator as Navigator & { deviceMemory?: number };
+    const lowPower =
+      (navigator.hardwareConcurrency || 8) <= 2 || (navExtra.deviceMemory || 8) <= 2;
+    let hasGl = true;
+    try {
+      const c = document.createElement("canvas");
+      hasGl = Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch {
+      hasGl = false;
+    }
+    return reduced || lowPower || !hasGl;
+  });
+  const [viewMode, setViewMode] = useState<"gallery" | "list">(() =>
+    noWebglMode ? "list" : "gallery"
+  );
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -331,10 +348,15 @@ export function SilkGalleryCatalog({
   // Build Three.js Curved Silk Room
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!stage || noWebglMode) return;
 
     let disposed = false;
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -783,7 +805,7 @@ export function SilkGalleryCatalog({
       shadowTex.dispose();
       renderer.dispose();
     };
-  }, [galleryItems, selectedItem, viewMode]);
+  }, [galleryItems, noWebglMode, selectedItem, viewMode]);
 
   const toggleSaveItem = useCallback((item: Item) => {
     setSavedItems((prev) => {
@@ -865,10 +887,10 @@ export function SilkGalleryCatalog({
               setSelectedItem(null);
               setViewMode("list");
             }}
-            aria-label="Open item search and filters"
           >
-            <Search className="h-3 w-3" />
+            <Search className="h-3 w-3" aria-hidden="true" />
             <span>Search…</span>
+            <span className="sr-only"> item catalog</span>
             <kbd>⌘K</kbd>
           </button>
 
@@ -1007,11 +1029,11 @@ export function SilkGalleryCatalog({
                     (selectedItem.sensitive_photo || !selectedItem.photo_public)
                   ) ? (
                     <Image
-                      src={selectedItem.photos[0]}
-                      alt={selectedItem.title}
+                      src={optimizeCloudinaryUrl(selectedItem.photos[0], 900)}
+                      alt={buildItemAltText(selectedItem)}
                       width={520}
                       height={700}
-                      unoptimized
+                      unoptimized={selectedItem.photos[0].startsWith("data:")}
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -1179,11 +1201,11 @@ export function SilkGalleryCatalog({
                       >
                         {rel.photos[0] && !hide ? (
                           <Image
-                            src={rel.photos[0]}
-                            alt={rel.title}
+                            src={optimizeCloudinaryUrl(rel.photos[0], 600)}
+                            alt={buildItemAltText(rel)}
                             width={300}
                             height={400}
-                            unoptimized
+                            unoptimized={rel.photos[0].startsWith("data:")}
                             className="h-full w-full object-cover"
                           />
                         ) : (
@@ -1209,7 +1231,7 @@ export function SilkGalleryCatalog({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--ink-15)] pb-5">
             <div>
               <p
-                className="text-xs uppercase tracking-widest opacity-60"
+                className="text-xs uppercase tracking-widest text-[var(--ink-60)]"
                 style={{ fontFamily: "var(--font-mono-silk)" }}
               >
                 {isLost ? "Lost Section · Public Catalog" : "Found Section · Redacted Public Profile"}
@@ -1245,6 +1267,14 @@ export function SilkGalleryCatalog({
               return (
                 <div
                   key={item.id}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedItem(item);
+                    }
+                  }}
                   className="group flex flex-col cursor-pointer"
                   onClick={() => setSelectedItem(item)}
                 >
@@ -1254,17 +1284,17 @@ export function SilkGalleryCatalog({
                   >
                     {item.photos[0] && !hide ? (
                       <Image
-                        src={item.photos[0]}
-                        alt={item.title}
+                        src={optimizeCloudinaryUrl(item.photos[0], 720)}
+                        alt={buildItemAltText(item)}
                         width={360}
                         height={480}
-                        unoptimized
+                        unoptimized={item.photos[0].startsWith("data:")}
                         className="h-full w-full object-cover"
                       />
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
-                        <CategoryIcon category={item.category} className="h-10 w-10 opacity-50" />
-                        <span className="text-[11px] uppercase tracking-wider opacity-60">
+                        <CategoryIcon category={item.category} className="h-10 w-10 text-[var(--ink-60)]" />
+                        <span className="text-[11px] uppercase tracking-wider text-[var(--ink-60)]">
                           {item.type === "found" ? "Photo hidden for privacy" : "No photo"}
                         </span>
                       </div>
@@ -1277,11 +1307,11 @@ export function SilkGalleryCatalog({
                     </span>
                   </div>
                   <p className="mt-3 text-base font-medium leading-tight">{item.title}</p>
-                  <p className="mt-0.5 text-xs italic opacity-70">
+                  <p className="mt-0.5 text-xs italic text-[var(--ink-60)]">
                     {item.location_node} · {getCategoryLabel(item.category)}
                   </p>
                   <p
-                    className="mt-1 text-[11px] uppercase opacity-55"
+                    className="mt-1 text-[11px] uppercase text-[var(--ink-60)]"
                     style={{ fontFamily: "var(--font-mono-silk)" }}
                   >
                     {timeAgo(item.found_at || item.created_at)}
@@ -1353,11 +1383,11 @@ export function SilkGalleryCatalog({
                 <div className="h-20 w-16 shrink-0 overflow-hidden bg-[var(--mat)]">
                   {it.photos[0] && !(it.type === "found" && (it.sensitive_photo || !it.photo_public)) ? (
                     <Image
-                      src={it.photos[0]}
-                      alt={it.title}
+                      src={optimizeCloudinaryUrl(it.photos[0], 160)}
+                      alt={buildItemAltText(it)}
                       width={64}
                       height={80}
-                      unoptimized
+                      unoptimized={it.photos[0].startsWith("data:")}
                       className="h-full w-full object-cover"
                     />
                   ) : (

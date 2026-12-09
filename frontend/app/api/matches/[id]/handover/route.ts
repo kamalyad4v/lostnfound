@@ -28,10 +28,11 @@ export async function GET(
       throw new ApiHttpError(400, "NOT_VERIFIED", "Handover unlocks only after verification is approved.");
     }
 
-    let handover = await dbQueryOne<Record<string, unknown>>(
-      "SELECT * FROM handovers WHERE match_id = $1",
-      [id]
-    );
+    let handover: (Record<string, unknown> & { plain_otp?: string; plain_qr_token?: string }) | null =
+      await dbQueryOne<Record<string, unknown>>(
+        "SELECT * FROM handovers WHERE match_id = $1",
+        [id]
+      );
     if (!handover) {
       const coord = await runCoordinatorAgent({
         state: loaded.match.state,
@@ -48,7 +49,12 @@ export async function GET(
     }
 
     return withSecurityHeaders(
-      NextResponse.json(serializeHandover(handover, isClaimantOrOwner(loaded, currentUser))),
+      NextResponse.json(
+        serializeHandover(handover, isClaimantOrOwner(loaded, currentUser), {
+          plainOtp: handover.plain_otp,
+          plainQrToken: handover.plain_qr_token,
+        })
+      ),
       true
     );
   } catch (err) {

@@ -47,19 +47,34 @@ async function main() {
     );
   }
 
+  const adminEmail = cfg.ADMIN_EMAIL;
+  const adminPassword = cfg.ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword || adminPassword.length < 10) {
+    throw new Error(
+      "ADMIN_EMAIL and a strong ADMIN_PASSWORD (>= 10 chars) must be set in environment variables before seeding."
+    );
+  }
+
   const existingAdmin = await dbQueryOne<{ id: string }>(
-    "SELECT id FROM users WHERE email = 'admin@reunite.local'"
+    "SELECT id FROM users WHERE email = $1 OR role = 'admin'",
+    [adminEmail]
   );
   if (existingAdmin && !reset) {
     console.log("Database already seeded.");
     process.exit(0);
   }
 
+  const demoUsers = cfg.DEMO_MODE
+    ? [
+        { name: "Aarav Sharma", email: "aarav@aurora.edu", pw: process.env.DEMO_STUDENT_PASSWORD || crypto.randomBytes(12).toString("base64url"), role: "user", reg: "252U1R1042", dept: "Computer Science", bio: "3rd year CSE student, AI & Robotics Club." },
+        { name: "Diya Nair", email: "diya@aurora.edu", pw: process.env.DEMO_STUDENT_PASSWORD || crypto.randomBytes(12).toString("base64url"), role: "user", reg: "252U1R1088", dept: "Electronics", bio: "ECE student & Library volunteer." },
+        { name: "Ravi Teja", email: "ravi@aurora.edu", pw: process.env.DEMO_STUDENT_PASSWORD || crypto.randomBytes(12).toString("base64url"), role: "user", reg: "252U1R1120", dept: "Mechanical", bio: "Mechanical Engineering, Block C." },
+      ]
+    : [];
+
   const usersSpec = [
-    { name: "Aarav Sharma", email: "aarav@aurora.edu", pw: "User@12345", role: "user", reg: "252U1R1042", dept: "Computer Science", bio: "3rd year CSE student, AI & Robotics Club." },
-    { name: "Diya Nair", email: "diya@aurora.edu", pw: "User@12345", role: "user", reg: "252U1R1088", dept: "Electronics", bio: "ECE student & Library volunteer." },
-    { name: "Ravi Teja", email: "ravi@aurora.edu", pw: "User@12345", role: "user", reg: "252U1R1120", dept: "Mechanical", bio: "Mechanical Engineering, Block C." },
-    { name: "Campus Security Desk", email: "admin@reunite.local", pw: "Admin@12345", role: "admin", reg: "SEC-001", dept: "Campus Security", bio: "Aurora University Central Security Desk." },
+    ...demoUsers,
+    { name: "Campus Security Desk", email: adminEmail, pw: adminPassword, role: "admin", reg: "SEC-001", dept: "Campus Security", bio: "Aurora University Central Security Desk." },
   ];
 
   const userIds: Record<string, string> = {};
@@ -76,7 +91,7 @@ async function main() {
   const now = Date.now();
   const hrsAgo = (h: number) => new Date(now - h * 3_600_000);
 
-  const itemsSpec = [
+  const itemsSpec = cfg.DEMO_MODE ? [
     { type: "lost", email: "aarav@aurora.edu", title: "Black Fastrack Wallet", cat: "wallet", color: "black", brand: "Fastrack", desc: "Black leather Fastrack bifold wallet with a small scratch near the zip. Contains college ID card and metro card.", node: "LIBRARY", locText: "1st Floor Reading Room", from: hrsAgo(6), to: hrsAgo(5), foundAt: null, tier: "medium", marks: ["scratch near zip"], contents: ["college ID card", "metro card"], ids: [{ kind: "name", value: "AARAV SHARMA" }], holder: null, img: await generateSeedImage("Black Fastrack Wallet", "WALLET • BLACK", "#1F2937", "#F2A541") },
     { type: "found", email: "diya@aurora.edu", title: "Black Leather Bifold Wallet", cat: "wallet", color: "black", brand: "Fastrack", desc: "Found a black leather bifold wallet on Library 2F table with a metro card inside and a scratch near the zip.", node: "LIBRARY", locText: "Library 2nd Floor", from: null, to: null, foundAt: hrsAgo(4.5), tier: "medium", marks: ["scratch near zip"], contents: ["metro card", "college ID card"], ids: [{ kind: "name", value: "AARAV SHARMA" }], holder: "security_desk", img: await generateSeedImage("Black Leather Wallet", "FOUND • LIBRARY 2F", "#111827", "#0E7C86") },
     { type: "lost", email: "ravi@aurora.edu", title: "White boAt Earphone Case", cat: "earphones", color: "white", brand: "boAt", desc: "White boAt wireless earphone charging case with a small blue sticker on the lid.", node: "CANTEEN", locText: "Near beverage counter", from: hrsAgo(10), to: hrsAgo(9), foundAt: null, tier: "medium", marks: ["small blue sticker"], contents: ["both earbuds inside"], ids: [], holder: null, img: await generateSeedImage("White boAt Earphone Case", "EARPHONES • WHITE", "#1E293B", "#2563EB") },
@@ -89,7 +104,7 @@ async function main() {
     { type: "lost", email: "diya@aurora.edu", title: "Grey Pullover Hoodie", cat: "clothing", color: "grey", brand: "Nike", desc: "Heather grey cotton hoodie left in Hostel common room.", node: "HOSTEL", locText: "Block 2 lounge", from: hrsAgo(20), to: hrsAgo(19), foundAt: null, tier: "low", marks: ["missing drawstring tip"], contents: [], ids: [], holder: null, img: await generateSeedImage("Grey Hoodie", "HOODIE • GREY", "#475569", "#14213D") },
     { type: "found", email: "ravi@aurora.edu", title: "Car Keys with Hyundai Fob", cat: "keys", color: "black", brand: "Hyundai", desc: "Found car keys with a black Hyundai key fob and brass house key near Parking.", node: "PARKING", locText: "Two-wheeler bay", from: null, to: null, foundAt: hrsAgo(7), tier: "high", marks: ["brass house key attached"], contents: [], ids: [], holder: "security_desk", img: await generateSeedImage("Hyundai Car Keys", "FOUND • PARKING", "#334155", "#0E7C86") },
     { type: "found", email: "aarav@aurora.edu", title: "Silver Laptop Charger", cat: "charger", color: "silver", brand: "Dell", desc: "Silver 65W USB-C laptop power adapter found in Block A.", node: "BLK-A", locText: "Hall A-101", from: null, to: null, foundAt: hrsAgo(5), tier: "medium", marks: ["velcro cable wrap"], contents: [], ids: [], holder: "finder", img: await generateSeedImage("Silver Laptop Charger", "FOUND • BLOCK A", "#64748B", "#0E7C86") },
-  ];
+  ] : [];
 
   const createdIds: string[] = [];
   for (const it of itemsSpec) {

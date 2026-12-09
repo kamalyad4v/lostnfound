@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+if (fs.existsSync(path.join(process.cwd(), ".env"))) {
+  process.loadEnvFile(path.join(process.cwd(), ".env"));
+}
+
 const SCREENSHOT_DIR =
   process.env.SCREENSHOT_DIR ||
   path.join(process.cwd(), "playwright-screenshots");
@@ -185,7 +189,9 @@ async function run() {
     await page.waitForURL(`${BASE_URL}/`);
 
     await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
-    await page.click("button:has-text('Security Desk Admin')");
+    assert.ok(process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD, "Set ADMIN_EMAIL and ADMIN_PASSWORD in .env for Admin E2E step.");
+    await page.fill("#login-email", process.env.ADMIN_EMAIL);
+    await page.fill("#login-password", process.env.ADMIN_PASSWORD);
     await page.click("button[type='submit']:has-text('Log in')");
     await page.waitForURL(`${BASE_URL}/`);
 

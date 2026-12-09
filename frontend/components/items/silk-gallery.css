@@ -1,9 +1,9 @@
 .silk-room {
   --wall: #F7F1E6;
   --ink: #1E1B1A;
-  --ink-60: rgba(30, 27, 26, 0.6);
-  --ink-35: rgba(30, 27, 26, 0.35);
-  --ink-15: rgba(30, 27, 26, 0.15);
+  --ink-60: rgba(30, 27, 26, 0.74);
+  --ink-35: rgba(30, 27, 26, 0.48);
+  --ink-15: rgba(30, 27, 26, 0.18);
   --chip-on: #E8DCC4;
   --chip-ink: #1E1B1A;
   --drawer: #EFE4D3;
@@ -33,6 +33,15 @@
 
 .silk-room * {
   box-sizing: border-box;
+}
+
+.silk-room a:focus-visible,
+.silk-room button:focus-visible,
+.silk-room [role="button"]:focus-visible,
+.silk-room input:focus-visible,
+.silk-room select:focus-visible {
+  outline: 2px solid #5B3BD1;
+  outline-offset: 2px;
 }
 
 .silk-room a {
@@ -130,10 +139,10 @@
   margin-left: auto;
   font-family: var(--font-mono-silk);
   font-size: max(9px, calc(9 * var(--u)));
-  border: 1px solid var(--ink-15);
+  border: 1px solid var(--ink-35);
   border-radius: 4px;
   padding: 1px 4px;
-  color: var(--ink-35);
+  color: var(--ink-60);
 }
 
 .silk-room .s-status-pill {

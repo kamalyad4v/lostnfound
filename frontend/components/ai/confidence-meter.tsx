@@ -51,7 +51,7 @@ export function ConfidenceMeter({
       </div>
 
       <div>
-        <span className="inline-block rounded-full bg-[var(--teal-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--teal)]">
+        <span className="inline-block rounded-full bg-[var(--teal-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[#08555C] dark:text-[#6EE7B7]">
           Tier {tier}
         </span>
         <p className="mt-1 text-xs font-medium text-[var(--muted)]">

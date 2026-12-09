@@ -144,6 +144,22 @@ export function BeeHome() {
     updateDomScroll();
     window.addEventListener("scroll", updateDomScroll, { passive: true });
 
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const navExtra = navigator as Navigator & { deviceMemory?: number };
+    const lowPower =
+      (navigator.hardwareConcurrency || 8) <= 2 || (navExtra.deviceMemory || 8) <= 2;
+
+    if (reducedMotion || lowPower) {
+      finishLoading();
+      return () => {
+        disposed = true;
+        window.clearTimeout(loaderTimer);
+        window.removeEventListener("scroll", updateDomScroll);
+        io.disconnect();
+        document.body.classList.remove("on-dark", "loaded");
+      };
+    }
+
     // 5c. Three.js scene setup
     let renderer: THREE.WebGLRenderer | null = null;
     let pmrem: THREE.PMREMGenerator | null = null;
@@ -550,8 +566,21 @@ export function BeeHome() {
             <p className="copy reveal d2">
               {BRAND} pairs Gemini Vision &amp; OCR with a deterministic 8-signal engine — campus
               Dijkstra walking distances, temporal windows, text embeddings, and historical priors
-              — actively tracking {stats?.reported ?? 18} reports and {stats?.matched ?? 8} live matches.
+              —{" "}
+              {stats
+                ? `currently tracking ${stats.reported} report(s), ${stats.matched} active match(es), ${stats.recovered} recovery case(s) (~${stats.avg_minutes_to_match} min avg match time).`
+                : "actively correlating campus lost and found reports in real time."}
             </p>
+            {process.env.NEXT_PUBLIC_APP_URL && (
+              <p className="mt-4 text-xs opacity-80">
+                <a
+                  href={`${process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/#about`}
+                  className="underline underline-offset-4 hover:opacity-100"
+                >
+                  Live Deployment: {process.env.NEXT_PUBLIC_APP_URL}
+                </a>
+              </p>
+            )}
           </div>
         </section>
 

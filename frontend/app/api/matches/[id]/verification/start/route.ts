@@ -9,6 +9,7 @@ import { isClaimantOrOwner, loadMatchWithItems } from "@/lib/server/matchHelpers
 import {
   ApiHttpError,
   assertSameOriginIfPresent,
+  checkRateLimit,
   handleApiError,
   withSecurityHeaders,
 } from "@/lib/server/security";
@@ -23,6 +24,7 @@ export async function POST(
     assertSameOriginIfPresent(req);
     const { id } = await context.params;
     const currentUser = await requireUser(req);
+    await checkRateLimit(`verif:start:${currentUser.id}`, 10, 3600);
     const loaded = await loadMatchWithItems(id);
     if (!loaded) throw new ApiHttpError(404, "NOT_FOUND", "Match not found.");
     if (!isClaimantOrOwner(loaded, currentUser)) {

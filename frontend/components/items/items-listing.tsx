@@ -1,11 +1,38 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
+import { BRAND } from "@/lib/constants";
 import type { CampusData, Item } from "@/lib/types";
 import type { FilterState } from "./filter-bar";
-import { SilkGalleryCatalog } from "./silk-gallery";
+
+const SilkGalleryCatalog = dynamic(
+  () => import("./silk-gallery").then((m) => m.SilkGalleryCatalog),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-screen bg-[#FAF5EC] text-[#1E1B1A] px-6 py-12">
+        <div className="mx-auto max-w-6xl space-y-4">
+          <div className="flex items-center justify-between border-b border-[#1E1B1A]/15 pb-4">
+            <Link href="/" className="font-serif text-xl font-medium">
+              {BRAND}
+            </Link>
+            <div className="flex gap-4 text-sm">
+              <Link href="/lost">Lost Section</Link>
+              <Link href="/found">Found Section</Link>
+            </div>
+          </div>
+          <p className="text-sm uppercase tracking-widest opacity-70">
+            Loading archival catalog...
+          </p>
+        </div>
+      </div>
+    ),
+  }
+);
 
 interface ItemsResponse {
   items: Item[];

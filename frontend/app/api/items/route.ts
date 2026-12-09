@@ -7,8 +7,8 @@ import { dbQuery } from "@/lib/server/db";
 import {
   ApiHttpError,
   assertSameOriginIfPresent,
+  checkRateLimit,
   handleApiError,
-  rateLimiter,
   withSecurityHeaders,
 } from "@/lib/server/security";
 import { type DbItem, getBestConfidenceMap, serializeItem } from "@/lib/server/serializers";
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
   try {
     assertSameOriginIfPresent(req);
     const currentUser = await requireUser(req);
-    rateLimiter.check(`item:create:${currentUser.id}`, 10, 3600);
+    await checkRateLimit(`item:create:${currentUser.id}`, 10, 3600);
 
     const form = await req.formData();
     const type = String(form.get("type") || "").trim();
@@ -226,7 +226,9 @@ export async function GET(req: NextRequest) {
         total,
         page,
         page_size: pageSize,
-      })
+      }),
+      Boolean(viewer),
+      viewer ? undefined : "public, s-maxage=30, stale-while-revalidate=60"
     );
   } catch (err) {
     return handleApiError(err);

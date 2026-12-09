@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { geminiClient } from "@/lib/server/ai/geminiClient";
 import { traceBus } from "@/lib/server/ai/trace";
-import { getOptionalUser } from "@/lib/server/auth";
+import { requireUser } from "@/lib/server/auth";
 import { dbQuery, dbQueryOne } from "@/lib/server/db";
 import { ApiHttpError, handleApiError, withSecurityHeaders } from "@/lib/server/security";
 import {
@@ -20,18 +20,20 @@ export async function GET(
 ) {
   try {
     const { id } = await context.params;
-    const viewer = await getOptionalUser(req);
+    const viewer = await requireUser(req);
     const item = await dbQueryOne<DbItem>("SELECT * FROM items WHERE id = $1", [id]);
     if (!item) throw new ApiHttpError(404, "REPORT_NOT_FOUND", "Report not found.");
+
+    const isPrivileged = viewer.id === item.user_id || viewer.role === "admin";
+    if (!isPrivileged) {
+      throw new ApiHttpError(403, "FORBIDDEN", "Not authorized to access this report.");
+    }
 
     const matchesRes = await dbQuery<DbMatch>(
       "SELECT * FROM matches WHERE lost_item_id = $1 OR found_item_id = $1 ORDER BY final_score DESC",
       [item.id]
     );
-    const isPrivileged = Boolean(viewer && (viewer.id === item.user_id || viewer.role === "admin"));
-    const visibleMatchesRaw = matchesRes.rows.filter(
-      (m) => isPrivileged || (viewer && m.claimant_id === viewer.id)
-    );
+    const visibleMatchesRaw = matchesRes.rows;
 
     const otherIds = [...new Set(visibleMatchesRaw.flatMap((m) => [m.lost_item_id, m.found_item_id]).filter((x): x is string => Boolean(x) && x !== item.id))];
     const relatedItemsMap = new Map<string, DbItem>([[item.id, item]]);

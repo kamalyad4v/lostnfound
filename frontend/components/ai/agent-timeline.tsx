@@ -68,8 +68,22 @@ export function AgentTimeline({ events }: { events: TraceEvent[] }) {
     );
   };
 
+  const completed = events.some((e) => e.event === "pipeline.completed");
+  const milestoneText = completed
+    ? "Multi-agent AI matching pipeline completed."
+    : byAgent.get("scoring")?.status === "running"
+    ? "Computing multi-signal matches."
+    : events.length > 0
+    ? "Multi-agent AI analysis started."
+    : "";
+
   return (
-    <div role="region" aria-label="AI matching pipeline progress" aria-live="polite" className="space-y-2.5">
+    <div role="region" aria-label="AI matching pipeline progress" className="space-y-2.5">
+      {milestoneText && (
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {milestoneText}
+        </p>
+      )}
       {renderNode(STAGES[0])}
 
       {/* Parallel Extraction Box */}

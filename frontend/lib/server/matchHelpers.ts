@@ -35,15 +35,26 @@ export function isClaimantOrOwner(loaded: LoadedMatch, viewer: DbUser): boolean 
   return false;
 }
 
-export function serializeHandover(h: Record<string, unknown>, showOtp: boolean) {
+export function serializeHandover(
+  h: Record<string, unknown>,
+  showOtp: boolean,
+  ephemeral?: { plainOtp?: string; plainQrToken?: string }
+) {
+  const plainQr = ephemeral?.plainQrToken ?? (typeof h.plain_qr_token === "string" ? h.plain_qr_token : null);
+  const plainOtp = ephemeral?.plainOtp ?? (typeof h.plain_otp === "string" ? h.plain_otp : null);
   return {
     id: h.id,
     match_id: h.match_id,
     location: h.location,
     slot_options: h.slot_options || [],
     chosen_slot: h.chosen_slot ?? null,
-    qr_token: h.qr_token,
-    otp_code: showOtp ? h.otp_code : null,
+    qr_token: showOtp ? plainQr : null,
+    otp_code: showOtp ? plainOtp : null,
+    has_active_tokens: Boolean(h.qr_token_hash && h.otp_hash && !h.used_at && !h.completed_at),
+    otp_attempts: Number(h.otp_attempts || 0),
+    expires_at:
+      h.expires_at instanceof Date ? h.expires_at.toISOString() : (h.expires_at ?? null),
+    used_at: h.used_at instanceof Date ? h.used_at.toISOString() : (h.used_at ?? null),
     instructions: h.instructions,
     holder_confirmed: Boolean(h.holder_confirmed),
     owner_confirmed: Boolean(h.owner_confirmed),

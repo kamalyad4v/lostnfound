@@ -60,8 +60,12 @@ export interface Handover {
   location: string;
   slot_options: string[];
   chosen_slot?: string | null;
-  qr_token: string;
+  qr_token: string | null;
   otp_code?: string | null;
+  has_active_tokens?: boolean;
+  otp_attempts?: number;
+  expires_at?: string | null;
+  used_at?: string | null;
   instructions: string;
   holder_confirmed: boolean;
   owner_confirmed: boolean;
@@ -140,6 +144,7 @@ export interface VerificationAnswerResult {
   grades: Array<{ id: string; score: number; note: string; is_decoy: boolean }>;
   clarifying_question?: VerificationQuestion | null;
   match_state: string;
+  handover?: Handover | null;
 }
 
 export interface CampusNode {

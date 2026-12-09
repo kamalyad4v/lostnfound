@@ -61,6 +61,9 @@ export interface ServerConfig {
   GEMINI_MODEL_PRO: string;
   GEMINI_EMBED_MODEL: string;
   LOST_AND_FOUND_MOCK: boolean;
+  DEMO_MODE: boolean;
+  ADMIN_EMAIL: string;
+  ADMIN_PASSWORD: string;
   ACCESS_TOKEN_EXPIRE_MINUTES: number;
   TESTING: boolean;
   mockMode: boolean;
@@ -71,6 +74,9 @@ export function getServerConfig(): ServerConfig {
   const mockFlag = (process.env.LOST_AND_FOUND_MOCK || "true").toLowerCase() === "true";
   const gatewayUrl = (process.env.NEON_AI_GATEWAY_BASE_URL || "").trim();
   const gatewayTok = (process.env.NEON_AI_GATEWAY_TOKEN || "").trim();
+  const isTest =
+    process.env.NODE_ENV === "test" || (process.env.REUNITE_TESTING || "").toLowerCase() === "true";
+  const demoFlag = (process.env.DEMO_MODE || "false").toLowerCase() === "true";
 
   return {
     BRAND_NAME: process.env.BRAND_NAME || "Reunite AI",
@@ -87,15 +93,22 @@ export function getServerConfig(): ServerConfig {
     CLOUDINARY_API_SECRET: (process.env.CLOUDINARY_API_SECRET || "").trim(),
     CLOUDINARY_UPLOAD_PRESET: (process.env.CLOUDINARY_UPLOAD_PRESET || "").trim(),
     CLOUDINARY_FOLDER: (process.env.CLOUDINARY_FOLDER || "reunite-ai").trim(),
-    FRONTEND_ORIGIN: (process.env.FRONTEND_ORIGIN || "http://localhost:3000").trim(),
+    FRONTEND_ORIGIN: (
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.FRONTEND_ORIGIN ||
+      "http://localhost:3000"
+    ).trim(),
     COOKIE_SECURE: (process.env.COOKIE_SECURE || "false").toLowerCase() === "true",
     GEMINI_API_KEY: geminiKey,
     GEMINI_MODEL_FAST: process.env.GEMINI_MODEL_FAST || "gemini-2.5-flash",
     GEMINI_MODEL_PRO: process.env.GEMINI_MODEL_PRO || "gemini-3.8-flash",
     GEMINI_EMBED_MODEL: process.env.GEMINI_EMBED_MODEL || "gemini-embedding-001",
     LOST_AND_FOUND_MOCK: mockFlag,
+    DEMO_MODE: demoFlag || isTest,
+    ADMIN_EMAIL: (process.env.ADMIN_EMAIL || "").trim().toLowerCase(),
+    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || "",
     ACCESS_TOKEN_EXPIRE_MINUTES: 60 * 24 * 7,
-    TESTING: (process.env.NODE_ENV === "test") || (process.env.REUNITE_TESTING || "").toLowerCase() === "true",
+    TESTING: isTest,
     mockMode: mockFlag || (!geminiKey && !(gatewayUrl && gatewayTok)),
   };
 }

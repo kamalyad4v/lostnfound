@@ -6,9 +6,9 @@
   --drawer: #EFE4D3;
   --chip-on: #E8DCC4;
   --ink: #1E1B1A;
-  --ink-60: rgba(30, 27, 26, 0.62);
-  --ink-35: rgba(30, 27, 26, 0.35);
-  --ink-15: rgba(30, 27, 26, 0.15);
+  --ink-60: rgba(30, 27, 26, 0.74);
+  --ink-35: rgba(30, 27, 26, 0.45);
+  --ink-15: rgba(30, 27, 26, 0.18);
   --violet: #5B3BD1;
   --lavender: #E7E3FB;
   --font-serif-silk: var(--font-newsreader), "Newsreader", Georgia, serif;
@@ -35,6 +35,15 @@
   background: radial-gradient(circle, rgba(207, 198, 246, 0.42) 0%, rgba(231, 227, 251, 0) 70%);
   pointer-events: none;
   z-index: 0;
+}
+
+.atelier-wizard a:focus-visible,
+.atelier-wizard button:focus-visible,
+.atelier-wizard input:focus-visible,
+.atelier-wizard textarea:focus-visible,
+.atelier-wizard select:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
 }
 
 .atelier-wizard .w-nav {

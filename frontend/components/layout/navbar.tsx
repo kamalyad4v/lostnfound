@@ -112,12 +112,12 @@ export function Navbar() {
                         className="h-6 w-6 rounded-full object-cover"
                       />
                     ) : (
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--teal)] text-xs font-bold text-white">
-                        {user.name.charAt(0).toUpperCase()}
+                      <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--teal)] text-white">
+                        <UserIcon className="h-3.5 w-3.5" />
                       </span>
                     )}
                     <span className="max-w-[110px] truncate">My Profile</span>
-                    <ChevronDown className="h-3.5 w-3.5 text-[var(--muted)]" />
+                    <ChevronDown className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
                   </button>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Portal>

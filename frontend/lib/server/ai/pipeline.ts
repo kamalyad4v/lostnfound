@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { createNotification, writeAuditLog } from "../audit";
 import type { DbUser } from "../auth";
 import { dbQuery, dbQueryOne } from "../db";
+import { hashSecretToken } from "../security";
 import type { DbItem, DbMatch } from "../serializers";
 import { runCoordinatorAgent } from "./agents/coordinator";
 import { runDecisionAgent } from "./agents/decision";
@@ -105,7 +106,7 @@ export async function createOrGetHandover(params: {
   foundItem: DbItem | null;
   instructions?: string;
   slots?: string[];
-}) {
+}): Promise<Record<string, unknown> & { plain_otp?: string; plain_qr_token?: string }> {
   const existing = await dbQueryOne<Record<string, unknown>>(
     "SELECT * FROM handovers WHERE match_id = $1",
     [params.matchId]
@@ -113,8 +114,9 @@ export async function createOrGetHandover(params: {
   if (existing) return existing;
 
   const otp = String(crypto.randomInt(100000, 1000000));
-  const qrToken = `REUNITE-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
-  const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
+  const qrToken = `REUNITE-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
+  const otpHash = hashSecretToken(otp);
+  const qrTokenHash = hashSecretToken(qrToken);
   let location = "Security Desk (Main Gate)";
   if (params.foundItem?.value_tier === "low" && params.foundItem.item_holder === "finder") {
     location = `Security Desk or ${params.foundItem.location_node} Helpdesk`;
@@ -128,12 +130,47 @@ export async function createOrGetHandover(params: {
 
   const id = crypto.randomUUID();
   const res = await dbQuery<Record<string, unknown>>(
-    `INSERT INTO handovers (id, match_id, location, slot_options, qr_token, otp_hash, otp_code, instructions, holder_confirmed, owner_confirmed, created_at)
-     VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, false, false, NOW())
+    `INSERT INTO handovers (
+       id, match_id, location, slot_options, qr_token, qr_token_hash,
+       otp_hash, otp_code, otp_attempts, otp_locked_until, expires_at, used_at,
+       instructions, holder_confirmed, owner_confirmed, created_at
+     )
+     VALUES ($1, $2, $3, $4::jsonb, NULL, $5, $6, NULL, 0, NULL, NOW() + INTERVAL '24 hours', NULL, $7, false, false, NOW())
      RETURNING *`,
-    [id, params.matchId, location, JSON.stringify(slotOptions), qrToken, otpHash, otp, instructions]
+    [id, params.matchId, location, JSON.stringify(slotOptions), qrTokenHash, otpHash, instructions]
   );
-  return res.rows[0];
+  return { ...res.rows[0], plain_otp: otp, plain_qr_token: qrToken };
+}
+
+export async function regenerateHandoverTokens(
+  matchId: string
+): Promise<(Record<string, unknown> & { plain_otp: string; plain_qr_token: string }) | null> {
+  const existing = await dbQueryOne<Record<string, unknown>>(
+    "SELECT * FROM handovers WHERE match_id = $1",
+    [matchId]
+  );
+  if (!existing || existing.used_at || existing.completed_at) {
+    return null;
+  }
+  const otp = String(crypto.randomInt(100000, 1000000));
+  const qrToken = `REUNITE-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
+  const otpHash = hashSecretToken(otp);
+  const qrTokenHash = hashSecretToken(qrToken);
+  const res = await dbQuery<Record<string, unknown>>(
+    `UPDATE handovers
+     SET qr_token = NULL,
+         otp_code = NULL,
+         qr_token_hash = $2,
+         otp_hash = $3,
+         otp_attempts = 0,
+         otp_locked_until = NULL,
+         expires_at = NOW() + INTERVAL '24 hours'
+     WHERE id = $1 AND used_at IS NULL AND completed_at IS NULL
+     RETURNING *`,
+    [existing.id, qrTokenHash, otpHash]
+  );
+  if (!res.rows[0]) return null;
+  return { ...res.rows[0], plain_otp: otp, plain_qr_token: qrToken };
 }
 
 export function executePipelineForItem(

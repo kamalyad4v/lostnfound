@@ -35,7 +35,7 @@ export async function GET() {
     const avgMinutes =
       diffs.length > 0
         ? Number((diffs.reduce((a, b) => a + b, 0) / diffs.length).toFixed(1))
-        : 1.4;
+        : 0;
 
     return withSecurityHeaders(
       NextResponse.json({

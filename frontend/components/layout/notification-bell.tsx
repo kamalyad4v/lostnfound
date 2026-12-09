@@ -40,12 +40,12 @@ export function NotificationBell() {
       <DropdownMenu.Trigger asChild>
         <button
           type="button"
-          aria-label={`Notifications (${unread} unread)`}
           className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--fg)] hover:bg-[var(--teal-soft)]/50 transition-colors cursor-pointer"
         >
-          <Bell className="h-4 w-4" />
+          <span className="sr-only">Notifications ({unread} unread)</span>
+          <Bell className="h-4 w-4" aria-hidden="true" />
           {unread > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--amber)] px-1 text-[10px] font-bold text-[#14213D]">
+            <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--amber)] px-1 text-[10px] font-bold text-[#14213D]">
               {unread > 9 ? "9+" : unread}
             </span>
           )}
