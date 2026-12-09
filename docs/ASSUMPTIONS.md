@@ -1,0 +1,12 @@
+# Architecture & Product Assumptions
+
+This file documents all sensible engineering and product decisions made for **Reunite AI** where requirements were open-ended:
+
+1. **Brand Constant:** `BRAND = "Reunite AI"` is centralized in `frontend/lib/constants.ts` and `backend/app/config.py` (`BRAND_NAME` env var) for one-place white-labeling.
+2. **Gemini Model IDs:** Configured via environment variables (`GEMINI_MODEL_FAST=gemini-2.5-flash`, `GEMINI_MODEL_PRO=gemini-2.5-pro`, `GEMINI_EMBED_MODEL=gemini-embedding-001`) using the official `google-genai` SDK. When `LOST_AND_FOUND_MOCK=true` or `GEMINI_API_KEY` is absent/failing, the system automatically falls back to deterministic `mock_client.py` and displays an "Offline AI Mode" indicator in the UI.
+3. **Database & Vector Storage:** Uses SQLite (`backend/reunite.db`) with SQLAlchemy 2.0 `create_all` for zero-setup hackathon & local deployment. Embeddings (text and optional visual) are stored as JSON float arrays and compared with NumPy cosine similarity, mirroring `pgvector` semantics while needing no external database server.
+4. **Authentication & Cookie Proxy:** JWT tokens are stored in `httpOnly`, `SameSite=Lax` cookies (`reunite_token`). Next.js rewrites `/api/*` (and `/uploads/*`) to `http://127.0.0.1:8000` so browser requests remain same-origin during local development and work smoothly across `localhost` / `127.0.0.1`. Direct API access via `NEXT_PUBLIC_API_URL` is also supported.
+5. **Campus Graph (`campus.json`):** Models 12 Aurora University-style campus nodes (Main Gate, Admin Block, Library, Canteen, Block A, Block B, Block C, Lab Block, Hostel, Sports Ground, Parking, Security Desk) with walking-distance edges in meters and category-by-location prior probabilities.
+6. **Value Tiers & Handover Rules:** Items classified as `high` value (laptop, phone, id_card, cash, keys, calculator) always route through Security Desk confirmation (`needs_review` / admin handover sign-off) even after passing verification questions.
+7. **Privacy & Redaction:** Found item public listings expose only category, color, approximate campus node, date window, and a blurred/placeholder image if `sensitive_photo=true` or `photo_public=false`. Distinguishing details (`hidden_profile`, contents, marks, identifiers) and verification expected answers are strictly restricted to the item owner/admin and server-side grading.
+8. **Email Notifications:** Implemented as a file/console outbox (`backend/outbox/*.txt`) so demo judges can inspect outbound messages without requiring SMTP credentials.

@@ -1,0 +1,26 @@
+{
+  "config_version": "v1.0",
+  "weights": {
+    "visual": 0.25,
+    "text": 0.20,
+    "ocr": 0.15,
+    "geo": 0.12,
+    "temporal": 0.10,
+    "registry": 0.08,
+    "evidence": 0.05,
+    "prior": 0.05
+  },
+  "penalties": {
+    "color_conflict": 0.15,
+    "brand_conflict": 0.10,
+    "identifier_mismatch": 0.25
+  },
+  "thresholds": {
+    "tier_a": 0.90,
+    "tier_b": 0.60,
+    "agreement_cutoff": 0.60,
+    "verification_pass": 0.75,
+    "verification_borderline": 0.50,
+    "risk_escalate": 0.60
+  }
+}

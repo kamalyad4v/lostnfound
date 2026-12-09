@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --navy: #14213D;
+  --teal: #0E7C86;
+  --teal-soft: #DDF1F2;
+  --amber: #F2A541;
+  --amber-soft: #FCEBD0;
+  --green: #2E8B57;
+  --red: #C0392B;
+  --bg: #F7F9FB;
+  --card: #FFFFFF;
+  --fg: #14213D;
+  --muted: #5B6770;
+  --border: #E3E9EF;
+}
+
+.dark {
+  --navy: #E8EEF7;
+  --teal: #27A8B4;
+  --teal-soft: #0F2E36;
+  --amber: #F5B55A;
+  --amber-soft: #382810;
+  --green: #42B877;
+  --red: #E55B4B;
+  --bg: #0B1220;
+  --card: #111A2E;
+  --fg: #EDF2F8;
+  --muted: #98A6B8;
+  --border: #1E2A44;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-teal: var(--teal);
+  --color-amber: var(--amber);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

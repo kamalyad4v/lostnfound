@@ -1,0 +1,199 @@
+{
+  "campus_name": "Aurora University Campus",
+  "nodes": [
+    {
+      "id": "MAIN-GATE",
+      "name": "Main Gate",
+      "building": "Campus Entrance",
+      "lat": 17.4410,
+      "lng": 78.4410,
+      "x": 90,
+      "y": 400,
+      "edges": [
+        {"to": "SEC-DESK", "meters": 25},
+        {"to": "PARKING", "meters": 60},
+        {"to": "ADMIN-BLK", "meters": 110}
+      ]
+    },
+    {
+      "id": "SEC-DESK",
+      "name": "Security Desk",
+      "building": "Central Security Booth",
+      "lat": 17.4412,
+      "lng": 78.4413,
+      "x": 160,
+      "y": 350,
+      "edges": [
+        {"to": "MAIN-GATE", "meters": 25},
+        {"to": "ADMIN-BLK", "meters": 85},
+        {"to": "LIBRARY", "meters": 140}
+      ]
+    },
+    {
+      "id": "PARKING",
+      "name": "Student Parking",
+      "building": "West Lot",
+      "lat": 17.4408,
+      "lng": 78.4402,
+      "x": 70,
+      "y": 250,
+      "edges": [
+        {"to": "MAIN-GATE", "meters": 60},
+        {"to": "BLK-A", "meters": 95},
+        {"to": "SPORTS", "meters": 160}
+      ]
+    },
+    {
+      "id": "ADMIN-BLK",
+      "name": "Admin Block",
+      "building": "Administration Building",
+      "lat": 17.4420,
+      "lng": 78.4418,
+      "x": 270,
+      "y": 360,
+      "edges": [
+        {"to": "MAIN-GATE", "meters": 110},
+        {"to": "SEC-DESK", "meters": 85},
+        {"to": "LIBRARY", "meters": 90},
+        {"to": "BLK-A", "meters": 80}
+      ]
+    },
+    {
+      "id": "LIBRARY",
+      "name": "Central Library",
+      "building": "Knowledge Resource Center",
+      "lat": 17.4426,
+      "lng": 78.4424,
+      "x": 380,
+      "y": 280,
+      "edges": [
+        {"to": "SEC-DESK", "meters": 140},
+        {"to": "ADMIN-BLK", "meters": 90},
+        {"to": "CANTEEN", "meters": 110},
+        {"to": "BLK-B", "meters": 75},
+        {"to": "BLK-C", "meters": 95}
+      ]
+    },
+    {
+      "id": "CANTEEN",
+      "name": "Campus Canteen",
+      "building": "Food Court & Plaza",
+      "lat": 17.4430,
+      "lng": 78.4432,
+      "x": 510,
+      "y": 340,
+      "edges": [
+        {"to": "LIBRARY", "meters": 110},
+        {"to": "BLK-C", "meters": 85},
+        {"to": "HOSTEL", "meters": 150},
+        {"to": "ADMIN-BLK", "meters": 170}
+      ]
+    },
+    {
+      "id": "BLK-A",
+      "name": "Block A",
+      "building": "Academic Block A",
+      "lat": 17.4422,
+      "lng": 78.4408,
+      "x": 200,
+      "y": 210,
+      "edges": [
+        {"to": "PARKING", "meters": 95},
+        {"to": "ADMIN-BLK", "meters": 80},
+        {"to": "BLK-B", "meters": 70},
+        {"to": "SPORTS", "meters": 120}
+      ]
+    },
+    {
+      "id": "BLK-B",
+      "name": "Block B",
+      "building": "Academic Block B",
+      "lat": 17.4429,
+      "lng": 78.4416,
+      "x": 320,
+      "y": 160,
+      "edges": [
+        {"to": "BLK-A", "meters": 70},
+        {"to": "LIBRARY", "meters": 75},
+        {"to": "BLK-C", "meters": 65},
+        {"to": "LAB-BLK", "meters": 80}
+      ]
+    },
+    {
+      "id": "BLK-C",
+      "name": "Block C",
+      "building": "Academic Block C",
+      "lat": 17.4435,
+      "lng": 78.4426,
+      "x": 470,
+      "y": 190,
+      "edges": [
+        {"to": "LIBRARY", "meters": 95},
+        {"to": "CANTEEN", "meters": 85},
+        {"to": "BLK-B", "meters": 65},
+        {"to": "LAB-BLK", "meters": 60}
+      ]
+    },
+    {
+      "id": "LAB-BLK",
+      "name": "Lab Block",
+      "building": "Engineering & AI Labs",
+      "lat": 17.4441,
+      "lng": 78.4420,
+      "x": 410,
+      "y": 80,
+      "edges": [
+        {"to": "BLK-B", "meters": 80},
+        {"to": "BLK-C", "meters": 60},
+        {"to": "HOSTEL", "meters": 130}
+      ]
+    },
+    {
+      "id": "HOSTEL",
+      "name": "Hostel Complex",
+      "building": "Student Residences",
+      "lat": 17.4444,
+      "lng": 78.4438,
+      "x": 650,
+      "y": 210,
+      "edges": [
+        {"to": "CANTEEN", "meters": 150},
+        {"to": "LAB-BLK", "meters": 130},
+        {"to": "SPORTS", "meters": 220}
+      ]
+    },
+    {
+      "id": "SPORTS",
+      "name": "Sports Ground",
+      "building": "Athletics & Turf",
+      "lat": 17.4432,
+      "lng": 78.4395,
+      "x": 160,
+      "y": 90,
+      "edges": [
+        {"to": "PARKING", "meters": 160},
+        {"to": "BLK-A", "meters": 120},
+        {"to": "HOSTEL", "meters": 220}
+      ]
+    }
+  ],
+  "priors": {
+    "wallet": {"LIBRARY": 0.80, "CANTEEN": 0.78, "ADMIN-BLK": 0.60, "BLK-A": 0.55, "MAIN-GATE": 0.50},
+    "earphones": {"CANTEEN": 0.82, "LIBRARY": 0.76, "HOSTEL": 0.68, "BLK-B": 0.58, "SPORTS": 0.55},
+    "calculator": {"BLK-C": 0.84, "BLK-B": 0.75, "LAB-BLK": 0.72, "LIBRARY": 0.65, "BLK-A": 0.62},
+    "bag": {"LAB-BLK": 0.80, "LIBRARY": 0.78, "CANTEEN": 0.68, "BLK-C": 0.64, "SPORTS": 0.52},
+    "bottle": {"SPORTS": 0.85, "CANTEEN": 0.75, "BLK-A": 0.62, "LAB-BLK": 0.60, "LIBRARY": 0.55},
+    "keys": {"PARKING": 0.86, "MAIN-GATE": 0.75, "HOSTEL": 0.70, "CANTEEN": 0.58, "SEC-DESK": 0.65},
+    "charger": {"LAB-BLK": 0.82, "LIBRARY": 0.80, "BLK-C": 0.66, "BLK-B": 0.62, "HOSTEL": 0.58},
+    "id_card": {"MAIN-GATE": 0.85, "LIBRARY": 0.80, "CANTEEN": 0.72, "ADMIN-BLK": 0.70, "SEC-DESK": 0.78},
+    "phone": {"CANTEEN": 0.80, "LIBRARY": 0.75, "SPORTS": 0.68, "HOSTEL": 0.64, "BLK-A": 0.58},
+    "laptop": {"LAB-BLK": 0.84, "LIBRARY": 0.82, "BLK-C": 0.65, "BLK-B": 0.60},
+    "clothing": {"SPORTS": 0.82, "HOSTEL": 0.72, "CANTEEN": 0.60, "BLK-A": 0.52},
+    "glasses": {"LIBRARY": 0.78, "BLK-B": 0.66, "CANTEEN": 0.60, "LAB-BLK": 0.58},
+    "watch": {"SPORTS": 0.80, "HOSTEL": 0.65, "CANTEEN": 0.58},
+    "book": {"LIBRARY": 0.88, "BLK-A": 0.70, "BLK-B": 0.70, "BLK-C": 0.70},
+    "stationery": {"BLK-A": 0.74, "BLK-B": 0.74, "BLK-C": 0.74, "LIBRARY": 0.72},
+    "umbrella": {"MAIN-GATE": 0.80, "CANTEEN": 0.74, "LIBRARY": 0.70, "BLK-A": 0.62},
+    "other": {"LIBRARY": 0.60, "CANTEEN": 0.60, "ADMIN-BLK": 0.55}
+  }
+}
