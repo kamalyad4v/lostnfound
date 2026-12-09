@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -115,18 +116,24 @@ export function ItemDetailView({ id, expectedType }: { id: string; expectedType:
           <Card className="overflow-hidden">
             {item.photos.length > 0 && !isPrivacyHidden ? (
               <div className="space-y-2 p-3">
-                <img
+                <Image
                   src={item.photos[0]}
                   alt={item.title}
+                  width={800}
+                  height={560}
+                  unoptimized
                   className="h-72 w-full rounded-xl object-cover bg-[var(--bg)]"
                 />
                 {item.photos.length > 1 && (
                   <div className="grid grid-cols-3 gap-2">
                     {item.photos.slice(1).map((p) => (
-                      <img
+                      <Image
                         key={p}
                         src={p}
                         alt={item.title}
+                        width={260}
+                        height={160}
+                        unoptimized
                         className="h-20 w-full rounded-lg object-cover border border-[var(--border)]"
                       />
                     ))}

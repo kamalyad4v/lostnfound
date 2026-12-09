@@ -69,14 +69,14 @@ export function AgentTimeline({ events }: { events: TraceEvent[] }) {
   };
 
   return (
-    <div className="space-y-2.5">
+    <div role="region" aria-label="AI matching pipeline progress" aria-live="polite" className="space-y-2.5">
       {renderNode(STAGES[0])}
 
       {/* Parallel Extraction Box */}
       <div className="rounded-2xl border border-dashed border-[var(--teal)]/45 bg-[var(--teal-soft)]/20 p-3 space-y-2">
         <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--teal)]">
-          <Cpu className="h-3.5 w-3.5" />
-          Parallel Extraction (asyncio.gather)
+          <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+          Parallel Extraction (Promise.all)
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           {renderNode(STAGES[1])}

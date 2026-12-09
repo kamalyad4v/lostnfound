@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Clock, EyeOff, MapPin } from "lucide-react";
 import type { Item } from "@/lib/types";
@@ -22,9 +23,12 @@ export function ItemCard({ item }: { item: Item }) {
       {/* Image / Illustration */}
       <div className="relative h-44 w-full overflow-hidden bg-[var(--bg)]">
         {photo && !isPrivacyHidden ? (
-          <img
+          <Image
             src={photo}
             alt={item.title}
+            width={600}
+            height={360}
+            unoptimized
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (

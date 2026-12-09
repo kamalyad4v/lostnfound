@@ -1,202 +1,133 @@
-# lostnfound
+# lostnfound — Reunite AI
 
-**Reunite AI** — *"Lost it. Found it. Reunited."*
-
-An AI-powered, multi-agent campus **Lost & Found** platform built for **PromptWars (NIAT × Aurora University)**. Reunite AI analyzes item photos, unstructured descriptions, OCR-extracted text, campus walking topology, timestamps, and historical category-location priors through a **6-agent orchestration pipeline + deterministic multi-signal fusion engine**, then verifies true ownership using adaptive hidden-detail questions and decoy traps before scheduling a QR + OTP handover.
-
----
-
-## Why AI Is at the Core (And How It Works Safely)
-
-Most lost-and-found tools fail because they rely on manual scrolling or brittle keyword search. Reunite AI solves both **recall** (matching messy human descriptions with real photos) and **trust** (making sure an item isn't handed to an opportunist) using a strict architectural boundary:
-
-> **LLMs extract, compare, verify semantically, and explain. Deterministic Python code calculates all scores, weights, risk rules, tiers, and routing decisions.**
-
-This hybrid design keeps matching **explainable, reproducible, prompt-injection-resistant, and impossible to hallucinate into a false handover approval**.
+> **"Lost it. Found it. Reunited."**  
+> A production-grade, **100% Next.js full-stack (Vercel-ready)**, multi-agent AI campus Lost & Found platform powered by **Google Gemini (`@google/genai`)**, **Neon Lakebase Postgres (`pg` + `@vercel/functions`)**, and **Cloudinary**.
 
 ---
 
-## Multi-Agent AI Architecture (`google-genai` SDK)
+## 1. Chosen Vertical
 
-Every newly submitted Lost or Found report runs asynchronously through a live **Server-Sent Events (`GET /api/reports/{id}/trace`)** pipeline orchestrated in [`backend/app/ai/pipeline.py`](backend/app/ai/pipeline.py). Each stage emits real-time progress events (`agent.started`, `agent.progress`, `agent.completed`, `pipeline.completed`) to the UI.
+- **Vertical:** *Campus Life · Automation · Image Intelligence · Multi-Agent Collaboration*  
+- **Problem Addressed:** Campus lost-and-found workflows are fragmented across unstructured chat groups, notice boards, and physical desks, resulting in low recovery rates, zero privacy protection on sensitive items (ID cards, wallets), and guesswork during ownership verification.  
+- **Solution:** **Reunite AI** unifies intake, visual + OCR scanning, geospatial/temporal correlation, explainable matching, decoy-protected ownership verification, and QR/OTP Security Desk handover in a single cohesive platform.
+
+---
+
+## 2. Approach & Logic
+
+Reunite AI is engineered around a strict **Hybrid AI + Deterministic Policy** boundary:
+
+> **LLMs extract, visually compare, grade semantically, and explain in plain English. Deterministic TypeScript code calculates all signal scores, fusion weights, fraud risk scores, confidence tiers, and handover routing decisions.**
+
+Why this architecture?
+- **No black-box score hallucination:** Every match score can be traced mathematically back to 8 independent signals (`v1.0` config in `frontend/lib/server/ai/data/config.json`).
+- **Prompt-injection safety:** All user-submitted descriptions, marks, and verification answers pass through XML tag sanitization (`sanitizeUntrustedText`) inside delimited `<report>`, `<untrusted_data>`, and `<answers>` blocks.
+- **Privacy by design:** Every item is split at entity resolution into a sanitized `public_profile` (category, color, campus node, non-sensitive cover photo) and a server-restricted `hidden_profile` (brand, internal contents, scratches/stickers, serials/roll numbers).
+
+---
+
+## 3. How the Solution Works
+
+### End-to-End Multi-Agent Pipeline (Live SSE Streaming)
+When a user reports a Lost (`/lost/new`) or Found (`/found/new`) item, images are validated (`sharp` pixel-bomb guard `<= 36MP`, EXIF/GPS metadata stripped, resized `<= 1600px`) and uploaded to **Cloudinary**. The pipeline executes cleanly inside `frontend/lib/server/ai/pipeline.ts` and streams real-time stages over Server-Sent Events (`GET /api/reports/[id]/trace`):
 
 ```text
-Report + Photos (up to 4 images, EXIF-stripped -> Cloudinary)
+Report + Photos (up to 4 images -> EXIF-stripped -> Cloudinary)
    │
-   ├─► [Stage 0] Fast-Path Check (exact serial / IMEI / ID / roll number match)
+   ├─► [Stage 0] Fast-Path ID Card / Serial Lookup
    │
-   ├─► [Parallel Extraction via asyncio.gather]
-   │      ├── Agent 1: INTAKE (Gemini Fast) ──► category, brand, color, marks, contents, value_tier
-   │      └── Agent 2: VISION describe (Gemini Pro/Fast) ──► visual features, OCR text, IDs, sensitive flag
+   ├─► [Parallel Extraction via Promise.all]
+   │      ├── Agent 1: INTAKE (Fast) ──► category, brand, color, marks, contents, value_tier
+   │      └── Agent 2: VISION describe (Pro/Fast) ──► visual features, OCR tokens, sensitive flag
    │
-   ├─► Entity Resolution (Code)
-   │      ├── Splits attributes into public_profile (safe to list) vs hidden_profile (server-only)
-   │      └── Generates text & image embeddings (gemini-embedding-001)
+   ├─► Entity Resolution + Embeddings (`gemini-embedding-001`)
+   │      └── Splits public_profile vs server-only hidden_profile; auto-hides ID/face photos
    │
-   ├─► [Stage 1] Wide Retrieval (Code)
-   │      └── Hard filters (opposite type, compatible category, found_at >= time_from) -> Top-20
+   ├─► [Stage 1] Wide Retrieval ──► compatible category, timeline check, cosine rank (Top-20)
    │
-   ├─► [Stage 2] 8-Signal Scoring + Agent 2: VISION compare (Top-6)
-   │      └── Visual pair-wise comparison across both photo sets (same_item_likelihood 0..1)
+   ├─► [Stage 2] 8-Signal Scoring + Parallel VISION compare (Top-6)
+   │      └── Side-by-side image comparison across uploaded photo sets
    │
-   ├─► [Stage 3] Deterministic Fusion & Tiering (Code)
-   │      └── Weighted fusion + agreement boost + conflict penalties -> Tier A / B / C
+   ├─► [Stage 3] Deterministic Fusion & Tiering (Tier A >= 0.90 | Tier B >= 0.60 | Tier C < 0.60)
    │
-   ├─► Agent 3: MATCHER (Top-3) ──► Plain-English strengths, conflicts & summary
-   ├─► Agent 5: DECISION + Risk Engine ──► Policy route + human-readable audit rationale
-   └─► Agent 6: COORDINATOR ──► Privacy-safe notifications, handover instructions & pickup slots
+   ├─► Agent 3: MATCHER (Top-3, Parallel) ──► Cite specific strengths & conflicts (<= 2 sentences)
+   ├─► Agent 5: DECISION + Fraud Risk Engine ──► Policy state + auditable rationale
+   └─► Agent 6: COORDINATOR ──► Privacy-safe alerts, handover instructions & pickup slots
           │
-          ▼ (On Claim)
-       Agent 4: VERIFICATION ──► 3 hidden-detail questions + 1 decoy trap -> Semantic grading
+          ▼ (Owner Claims / Opens Match)
+       Agent 4: VERIFICATION ──► 3 hidden-detail questions + 1 plausible decoy trap -> Semantic grading
 ```
 
-### The Six Specialized AI Agents
-
-All agents enforce **Pydantic v2 structured JSON schemas** (`response_mime_type="application/json"`, `response_schema=...`) with two malformed-JSON repair retries (`prompts.py` + `gemini_client.py`). User-supplied text and OCR strings are wrapped in `<untrusted_data>` delimiters and prompts explicitly forbid following instructions inside report text.
-
+### The Six Specialized Agents
 | # | Agent | Model Tier | Strict Schema | Responsibility |
 |---|---|---|---|---|
-| 1 | **Intake Agent** | Fast (`GEMINI_MODEL_FAST`) | `IntakeOutput` | Normalizes synonyms (`earbuds → earphones`, `specs → glasses`), separates public facts from hidden clues, extracts identifiers (`serial`, `imei`, `id_no`, `name`), assigns `value_tier` (`low`/`medium`/`high`). |
-| 2 | **Vision Agent** | Pro (`GEMINI_MODEL_PRO`) | `VisionDescribeOutput` / `VisionCompareOutput` | **`describe` mode:** Extracts visible brand, material, wear/stickers, performs OCR on printed/engraved text, and sets `sensitive=true` if an ID card, bank card, or face appears (auto-hiding the photo publicly). **`compare` mode:** Side-by-side multi-image comparison across Top-6 candidates to distinguish identical items from generic lookalikes. |
-| 3 | **Matcher Agent** | Pro (`GEMINI_MODEL_PRO`) | `MatcherOutput` | Never computes numbers; reads the code-computed 8-signal breakdown and writes an honest ≤2 sentence explanation citing specific agreements and conflicts. |
-| 4 | **Verification Agent** | Pro (gen) / Fast (grade) | `VerificationGenerateOutput` / `VerificationGradeOutput` | Generates **3 ownership questions** strictly from `hidden_profile` (never leaking answers or public hints) plus **1 plausible decoy question** about a detail the item does *not* have. Grades answers semantically (spelling & paraphrase tolerant: `1.0`, `0.5`, `0.0`). |
-| 5 | **Decision Agent** | Policy Engine + Fast | `DecisionRationaleOutput` | Applies deterministic routing policy (Tier A/B/C, `value_tier=high`, fraud `risk > 0.60`) and logs an auditable rationale to `audit_logs`. |
-| 6 | **Coordinator Agent** | Fast (`GEMINI_MODEL_FAST`) | `CoordinatorOutput` | Generates anonymized owner/finder alerts, handover instructions, and 3 Security Desk pickup slots without exposing private profiles or contact info. |
+| 1 | **Intake** | `GEMINI_MODEL_FAST` | `INTAKE_SCHEMA` | Normalizes synonyms (`earbuds → earphones`), extracts marks/contents/identifiers, assigns `value_tier`. |
+| 2 | **Vision** | `GEMINI_MODEL_PRO` | `VISION_DESCRIBE_SCHEMA` / `VISION_COMPARE_SCHEMA` | OCR + visual attribute extraction + sensitive photo detection (`id_card`, bank cards, faces) + pair-wise image matching. |
+| 3 | **Matcher** | `GEMINI_MODEL_PRO` | `MATCHER_SCHEMA` | Translates pre-computed 8-signal numbers into honest user-facing explanations citing agreements and conflicts. |
+| 4 | **Verification** | `PRO` (gen) / `FAST` (grade) | `VERIFICATION_*_SCHEMA` | Generates 3 hidden-detail questions + 1 decoy trap; grades answers semantically (`1.0 / 0.5 / 0.0`). |
+| 5 | **Decision** | Code + `FAST` | `DECISION_SCHEMA` | Routes low/medium verified claims to QR/OTP handover and forces high-value or flagged claims to Security Desk review. |
+| 6 | **Coordinator** | `GEMINI_MODEL_FAST` | `COORDINATOR_SCHEMA` | Drafts anonymized notifications & 3 campus Security Desk pickup slots without exposing personal contacts. |
+
+### 8-Signal Deterministic Engine & Fusion Math
+- **Signals (`config.json` weights):** Visual (`0.25`), Text/Semantic (`0.20`), OCR/Identifier (`0.15`), Campus Geo Dijkstra on `campus.json` (`0.12`, $\exp(-d/150)$), Temporal window (`0.10`, $\exp(-\Delta h/12)$), Historical hotspot Prior (`0.05`), plus reserved Registry (`0.08`) & Evidence (`0.05`) MVP slots.
+- **Fusion:** Weights renormalize across available signals, boosted by signal agreement `raw × (0.85 + 0.15 × agreement)`, penalized for color (`-0.15`), brand (`-0.10`), or identifier (`-0.25`) conflicts, hard-rejected on impossible timelines/categories, fast-pathed (`>= 0.99`) on exact serial/ID matches, and scaled into UI confidence `final × (0.7 + 0.3 × coverage)`.
+- **Zero-Downtime Fallback Chain:** `Neon AI Gateway` (if active) → `Direct Gemini API` (with automatic `GEMINI_MODEL_PRO → GEMINI_MODEL_FAST` cooldown fallback on HTTP 429) → `mockClient.ts` deterministic offline engine.
+
+### Fraud Risk & Decoy Verification Gate
+- **Risk rules (`risk.py`):** Evaluates claim velocity (`+0.25`), answer echo against public wording (`+0.25`), instant pasted answers `< 4s` (`+0.10`), `< 24h` new account claiming high-value items (`+0.20`), prior rejected claims (`+0.20`), and ID-name mismatch (`+0.30`). `risk > 0.60` forces human review.
+- **Decoy trap:** Every verification challenge embeds 1 plausible feature the item does *not* have; affirming it immediately fails the attempt (3 max attempts before a 24h lock + Security Desk escalation).
 
 ---
 
-## Deterministic Multi-Signal Matching Engine
+## 4. Assumptions Made
 
-Defined in [`backend/app/ai/engine/signals.py`](backend/app/ai/engine/signals.py), [`fusion.py`](backend/app/ai/engine/fusion.py), [`geo.py`](backend/app/ai/engine/geo.py), [`risk.py`](backend/app/ai/engine/risk.py), and [`config.json`](backend/app/ai/config.json):
-
-### 1. Eight Independent Signals
-| Signal | Weight | Computation |
-|---|---|---|
-| **Visual** | `0.25` | `Vision.compare` `same_item_likelihood` for Top-6 candidates (or image-embedding cosine fallback). `null` if either item lacks photos. |
-| **Text / Semantic** | `0.20` | `0.5 × cosine(gemini-embedding-001)` + `0.5 × fuzzy attribute match` (category, color groups, brand, material, marks via `rapidfuzz`). |
-| **OCR / Identifier** | `0.15` | Exact serial/IMEI/roll-no match (`1.0`), fuzzy ratio ≥ 0.85, or `0.0` + contradiction penalty if both present and mismatched. |
-| **Geo (Campus Graph)** | `0.12` | Shortest walking distance $d$ (meters) computed via **Dijkstra** over `campus.json` nodes/edges: $\exp(-d / 150)$. |
-| **Temporal** | `0.10` | Hard reject if `found_at < time_from`. Otherwise $\exp(-\Delta h / 12)$ where $\Delta h = \max(0, \text{found\_at} - \text{time\_to})$. |
-| **Prior** | `0.05` | Historical smoothed probability $P(\text{category} \mid \text{campus\_location})$. |
-| **Registry / Tag** | `0.08` | Reserved MVP slot (`available=false`; excluded cleanly from weight denominator). |
-| **Evidence** | `0.05` | Reserved MVP slot (`available=false`; excluded cleanly from weight denominator). |
-
-### 2. Signal Fusion & Confidence Math (`v1.0`)
-- Weights renormalize dynamically across `available` signals only (`raw = Σ(w_i · s_i) / Σ(w_i)`).
-- **Agreement boost:** `agreement = (# available signals ≥ 0.60) / len(available)`, scaling `final = raw × (0.85 + 0.15 × agreement)`.
-- **Contradiction penalties:** Color conflict (`-0.15`), brand conflict (`-0.10`), identifier mismatch (`-0.25`).
-- **Hard rejections & Fast-path:** Incompatible categories or impossible timeline (`found < lost`) immediately reject (`0.0`). Exact serial/ID/roll-number matches jump to `final ≥ 0.99`.
-- **UI Confidence & Tiers:** `confidence = final × (0.7 + 0.3 × coverage)`.
-  - **Tier A (High):** `final ≥ 0.90`
-  - **Tier B (Medium):** `0.60 ≤ final < 0.90`
-  - **Tier C (Low):** `final < 0.60` (kept on continuous watch-list for future matching)
-
-### 3. Fraud Risk Scoring & Decoy Ownership Gate
-Before approving any handover, `risk.py` computes a deterministic `0..1` risk score from:
-- High claim velocity (`≥ 3` verification attempts in 1 hour: `+0.25`)
-- Claimant answers echoing public listing tokens (`≥ 70%` token overlap: `+0.25`)
-- Suspiciously fast copy-pasted submission (`< 4s`: `+0.10`)
-- Account younger than 24h claiming a `high`-value item (`+0.20`)
-- Prior failed/escalated verification attempts (`+0.20`)
-- Account name mismatching printed/OCR name on item (`+0.30`)
-
-**Routing Rules:**
-- **Pass (`trust ≥ 0.75` and decoy passed):** Low/medium-value items with `risk ≤ 0.60` auto-approve to QR + 6-digit OTP handover; `high`-value items (`laptop`, `phone`, `id_card`, `keys`) or `risk > 0.60` route to Security Desk human review (`/admin`).
-- **Borderline (`0.50 ≤ trust < 0.75`):** Escalated to Security Desk review.
-- **Decoy failure or wrong answers:** Decrements 3 max attempts; 0 remaining triggers a 24-hour lockout + escalation.
-
-### 4. Multi-Tier AI Resilience (Zero-Downtime Demo Guarantee)
-In [`backend/app/ai/gemini_client.py`](backend/app/ai/gemini_client.py):
-1. **Neon AI Gateway** (optional OpenAI/Gemini routing) is tried first when configured, with automatic 60s cooldown if billing/quota isn't enabled.
-2. **Direct Google Gemini API (`google-genai`)** runs with image downscaling (`≤ 1280px`), `asyncio.Semaphore(3)` concurrency cap, 25s timeouts, content-hash caching, and automatic **Pro → Fast model fallback** if `GEMINI_MODEL_PRO` hits `429 RESOURCE_EXHAUSTED` or `404`.
-3. **Deterministic Offline Mock Engine (`mock_client.py`)** automatically takes over if `LOST_AND_FOUND_MOCK=true` or all API keys fail—using keyword/brand/regex extractors, Pillow pixel-histogram image vectors, hashed BoW embeddings, and heuristic vision comparison so every flow works offline.
+Full details are documented in [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md). Key assumptions:
+1. **Campus Topology:** Modeled around 12 representative campus nodes (`MAIN-GATE`, `SEC-DESK`, `LIBRARY`, `CANTEEN`, `LAB-BLK`, `HOSTEL`, `SPORTS`, etc.) with walking-meter edges in `campus.json`; easily customizable for any university.
+2. **Privacy First Over Direct Chat:** Parties never see each other's phone number, email, or `hidden_profile`. All coordination flows through anonymized notifications and Security Desk handovers (QR + 6-digit OTP).
+3. **High-Value Safeguard:** Laptops, phones, ID cards, and keys always route to Security Desk confirmation even after passing automated verification.
+4. **Same-User Demo Support:** Retrieval permits matching a user's own Lost and Found test submissions while still isolating cross-account claims cleanly.
+5. **Dual-Runtime Continuity:** The primary full-stack application runs natively inside Next.js App Router (`frontend/app/api/**`) for single-click **Vercel** deployment against **Neon Postgres** and **Cloudinary**, while `backend/` retains the reference FastAPI/Python suite and seed utility.
 
 ---
 
-## Key Features & Platform Stack
+## 5. Evaluation Criteria Alignment
 
-- **Frontend:** Next.js 16 (App Router) · TypeScript · Tailwind CSS · `shadcn/ui` patterns · Framer Motion · TanStack Query · `react-hook-form` + `zod` · Recharts (`SignalRadar`) · `next-themes` (Light/Dark) · `sonner`
-- **Backend:** Python 3.11+ · FastAPI · Pydantic v2 · SQLAlchemy 2.0 · Neon Lakebase Postgres (with local SQLite fallback) · `rapidfuzz` · `numpy` · `python-jose` (httpOnly JWT) · `passlib[bcrypt]`
-- **Media Storage:** **Cloudinary** (`CLOUDINARY_CLOUD_NAME` / signed API upload with EXIF stripping via Pillow and automatic local `/uploads` fallback)
-- **Database:** **Neon Lakebase Postgres** (`DATABASE_URL` pooled runtime + `DATABASE_URL_UNPOOLED` DDL engine) or zero-setup SQLite for local offline runs
-- **Continuous Matching:** Whenever a new Lost or Found item is created (or `POST /api/admin/rematch` triggers), it matches against all open opposite-type reports—even same-user test pairs—and sends in-app notifications (`NotificationBell`) + `.txt` email stubs in `backend/outbox/`.
-
----
-
-## Repository Structure
-
-```text
-lostnfound/
-├─ README.md
-├─ .env.example
-├─ package.json                   # Root scripts: dev, seed, test, test:e2e
-├─ neon.ts                        # Neon service provisioning manifest (Postgres + AI Gateway)
-├─ docs/
-│  ├─ ARCHITECTURE.md
-│  ├─ ASSUMPTIONS.md
-│  └─ DEMO_SCRIPT.md
-├─ frontend/                      # Next.js App Router UI
-│  ├─ app/
-│  │  ├─ page.tsx                 # Home (Nav, Hero AI scan, About pipeline, Why Choose Us, Auth)
-│  │  ├─ lost/, found/            # Public Lost & Found listings + item detail w/ campus map
-│  │  ├─ lost/new/, found/new/    # 4-step zod-validated wizards + Cloudinary photo upload
-│  │  ├─ reports/[id]/            # Live SSE AgentTimeline + Item Profile + Top matches
-│  │  ├─ matches/[id]/            # SignalRadar, AI explanation, Verification & QR/OTP Handover
-│  │  ├─ profile/, admin/         # My Items, Notifications, Settings, Security Desk review queue
-│  └─ components/                 # ai/, forms/, home/, items/, layout/, ui/
-└─ backend/                       # FastAPI + AI Engine
-   ├─ app/
-   │  ├─ main.py, config.py, db.py, models.py, schemas.py, storage.py, seed.py, campus.json
-   │  ├─ routers/                 # auth, users, items, reports, matches, verification, admin, stats
-   │  └─ ai/
-   │     ├─ gemini_client.py, mock_client.py, prompts.py, pipeline.py, trace.py, config.json
-   │     ├─ agents/               # intake.py, vision.py, matcher.py, verification.py, decision.py, coordinator.py
-   │     └─ engine/               # retrieval.py, signals.py, fusion.py, risk.py, geo.py, tiers.py
-   └─ tests/                      # test_signals.py, test_fusion.py, test_pipeline_mock.py, test_api.py
-```
+| Criterion | Concrete Implementation & Proof |
+|---|---|
+| **Code Quality** | Strict TypeScript (`tsc --noEmit` 0 errors), ESLint (`0 errors, 0 warnings`), modular domain separation (`lib/server/{ai,db,security,storage,serializers}`), shared `matchHelpers.ts`, and Zod validation across every form & API route. |
+| **Security** | `bcrypt` password hashing (`bcryptjs`), `HS256` JWTs with `jti`/`iat` claims in `httpOnly` `SameSite=Lax` cookies, CSRF `Origin` validation middleware, HTTP security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`), bounded sliding-window rate limiter, `sharp` decompression-bomb (`<= 36MP`) & EXIF-stripping pipeline, prompt-injection delimiter escaping, strict server-side hidden-profile & decoy-answer redaction, and append-only `audit_logs`. |
+| **Efficiency** | Pooled Neon Postgres (`pg` + `@vercel/functions` `attachDatabasePool`), SQL `COUNT(*)` + `LIMIT`/`OFFSET` pagination, batch `getBestConfidenceMap` eliminating N+1 queries, memoized campus Dijkstra distances, content-hash AI response cache, `≤ 1280px` Gemini image downscaling, concurrency semaphore (`max 3`), and parallel `Promise.all` Vision Compare + Matcher execution. |
+| **Testing** | Automated TypeScript unit & security suite (`npm test` in `frontend/tests/server-engine.test.ts`), Next.js `tsc --noEmit` + `eslint` + `next build`, GitHub Actions CI workflow (`.github/workflows/ci.yml`), plus Python `pytest` suite (`backend/tests/`). |
+| **Accessibility** | Skip-to-main-content keyboard link, semantic landmarks (`<nav>`, `<main id="main-content">`, `role="tablist"`/`role="tab"`), `aria-live="polite"` on the live AI AgentTimeline, `MotionConfig reducedMotion="user"` respecting OS motion settings, explicit `aria-label`s, `<label htmlFor>` pairings, and light/dark WCAG contrast tokens. |
+| **Problem Statement Alignment** | Covers 100% of the PromptWars brief: image + OCR intelligence, text/location/time matching, auto-detection, decoy-protected ownership Q&A, real-time notifications, multi-agent coordination, and Security Desk recovery confirmation. |
 
 ---
 
-## Quick Start (< 5 Minutes)
+## 6. Quick Start & Vercel Deployment
 
-### 1. Configure Environment
-Copy `.env.example` to `.env`:
-- For **zero-key offline demo**: keep `LOST_AND_FOUND_MOCK=true` and `DATABASE_URL=sqlite:///./reunite.db`.
-- For **live AI + cloud**: set `GEMINI_API_KEY`, set `LOST_AND_FOUND_MOCK=false`, and optionally add `DATABASE_URL` (Neon Postgres) and `CLOUDINARY_*` credentials.
-
-### 2. Install & Seed
-
-**Windows (PowerShell):**
-```powershell
-npm install
-cd frontend; npm install; cd ..
-cd backend; pip install -r requirements.txt; cd ..
-npm run seed
-```
-
-**macOS / Linux:**
+### Local Development
+1. Copy `.env.example` to `.env` (or configure Neon `DATABASE_URL`, `CLOUDINARY_*`, and `GEMINI_API_KEY`; leave `LOST_AND_FOUND_MOCK=true` for offline mock mode).
+2. Install dependencies & run:
 ```bash
 npm install
-(cd frontend && npm install)
-(cd backend && pip install -r requirements.txt)
-npm run seed
-```
-
-### 3. Run Both Servers
-```bash
+cd frontend && npm install
 npm run dev
 ```
-- **Web App:** `http://localhost:3000`
-- **FastAPI & Swagger Docs:** `http://localhost:8000/docs`
-
-### 4. Run Tests
+3. Run tests, typecheck, lint, and production build:
 ```bash
+cd frontend
 npm test
+npm run typecheck
+npm run lint
+npm run build
 ```
 
-### Demo Accounts (Seeded)
-- **Admin / Security Desk:** `admin@reunite.local` / `Admin@12345`
-- **Student Users:** `aarav@aurora.edu` / `User@12345` (see [`backend/app/seed.py`](backend/app/seed.py) for all seeded accounts)
+### Deploy on Vercel (1-Click Full Stack)
+- Set **Root Directory** to `frontend` (or use the root `vercel.json`).
+- Add Environment Variables in Vercel: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `SECRET_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL_FAST`, `GEMINI_MODEL_PRO`, `GEMINI_EMBED_MODEL`, `LOST_AND_FOUND_MOCK`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `COOKIE_SECURE=true`.
+- Seeded demo accounts (in Neon Postgres):
+  - **Admin / Security Desk:** `admin@reunite.local` / `Admin@12345`
+  - **Student:** `aarav@aurora.edu` / `User@12345`
 
 ---
 

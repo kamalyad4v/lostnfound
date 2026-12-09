@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -92,9 +93,12 @@ export function Navbar() {
                     className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-sm font-semibold text-[var(--fg)] hover:bg-[var(--teal-soft)]/40 transition-colors cursor-pointer"
                   >
                     {user.avatar_url ? (
-                      <img
+                      <Image
                         src={user.avatar_url}
                         alt={user.name}
+                        width={24}
+                        height={24}
+                        unoptimized
                         className="h-6 w-6 rounded-full object-cover"
                       />
                     ) : (

@@ -2,19 +2,16 @@
   "name": "reunite-ai",
   "version": "1.0.0",
   "private": true,
-  "description": "Reunite AI – Multi-Agent AI-Powered Campus Lost & Found Platform",
+  "description": "Reunite AI – 100% Next.js Full-Stack Multi-Agent AI Campus Lost & Found Platform",
   "scripts": {
-    "dev": "concurrently -n API,WEB -c cyan,yellow \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "dev:backend": "cd backend && python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000",
-    "dev:frontend": "cd frontend && npm run dev",
-    "seed": "cd backend && python -m app.seed",
-    "test": "npm run test:backend",
-    "test:backend": "cd backend && python -m pytest -v",
-    "test:e2e": "node scripts/e2e-verify.mjs",
-    "lint:frontend": "cd frontend && npm run lint"
+    "dev": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "start": "cd frontend && npm run start",
+    "seed": "cd frontend && npm run seed",
+    "test": "cd frontend && npm test && npm run typecheck && npm run lint",
+    "test:e2e": "node scripts/e2e-verify.mjs"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2",
     "playwright-core": "^1.65.2"
   },
   "dependencies": {

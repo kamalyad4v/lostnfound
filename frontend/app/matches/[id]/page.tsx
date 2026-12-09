@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,18 +43,26 @@ function MatchDetailContent() {
 
   const [questions, setQuestions] = useState<VerificationQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [attemptsLeft, setAttemptsLeft] = useState<number>(3);
-  const [verifResult, setVerifResult] = useState<string>("pending");
-  const [lockedUntil, setLockedUntil] = useState<string | null>(null);
+  const [verifOverride, setVerifOverride] = useState<{
+    attemptsLeft: number;
+    result: string;
+    lockedUntil: string | null;
+  } | null>(null);
   const [startingVerif, setStartingVerif] = useState(false);
   const [submittingVerif, setSubmittingVerif] = useState(false);
   const [lastGrades, setLastGrades] = useState<VerificationAnswerResult["grades"]>([]);
-  const startedAtRef = useRef<number>(Date.now());
+  const startedAtRef = useRef<number | null>(null);
 
   const { data: match, isLoading, isError } = useQuery<MatchRecord>({
     queryKey: ["match", matchId],
     queryFn: () => apiFetch<MatchRecord>(`/matches/${matchId}`),
   });
+
+  const attemptsLeft = verifOverride?.attemptsLeft ?? match?.verification?.attempts_left ?? 3;
+  const verifResult = verifOverride?.result ?? match?.verification?.result ?? "pending";
+  const lockedUntil = verifOverride !== null
+    ? verifOverride.lockedUntil
+    : (match?.verification?.locked_until || null);
 
   const isUnlockedForHandover =
     match?.state === "verified" || match?.state === "handover" || match?.state === "closed";
@@ -64,14 +73,6 @@ function MatchDetailContent() {
     enabled: Boolean(isUnlockedForHandover && !match?.handover),
   });
 
-  useEffect(() => {
-    if (match?.verification) {
-      setAttemptsLeft(match.verification.attempts_left);
-      setVerifResult(match.verification.result);
-      setLockedUntil(match.verification.locked_until || null);
-    }
-  }, [match]);
-
   const handleStartVerification = async () => {
     setStartingVerif(true);
     try {
@@ -79,9 +80,11 @@ function MatchDetailContent() {
         method: "POST",
       });
       setQuestions(res.questions);
-      setAttemptsLeft(res.attempts_left);
-      setVerifResult(res.result);
-      setLockedUntil(res.locked_until || null);
+      setVerifOverride({
+        attemptsLeft: res.attempts_left,
+        result: res.result,
+        lockedUntil: res.locked_until || null,
+      });
       startedAtRef.current = Date.now();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Could not start verification.");
@@ -99,7 +102,9 @@ function MatchDetailContent() {
     }
     setSubmittingVerif(true);
     try {
-      const elapsedSeconds = Math.max(1, (Date.now() - startedAtRef.current) / 1000);
+      const elapsedSeconds = startedAtRef.current
+        ? Math.max(1, (Date.now() - startedAtRef.current) / 1000)
+        : 10;
       const res = await apiFetch<VerificationAnswerResult>(
         `/matches/${matchId}/verification/answer`,
         {
@@ -110,9 +115,11 @@ function MatchDetailContent() {
           }),
         }
       );
-      setAttemptsLeft(res.attempts_left);
-      setVerifResult(res.result);
-      setLockedUntil(res.locked_until || null);
+      setVerifOverride({
+        attemptsLeft: res.attempts_left,
+        result: res.result,
+        lockedUntil: res.locked_until || null,
+      });
       setLastGrades(res.grades);
 
       if (res.next === "handover") {
@@ -213,9 +220,12 @@ function MatchDetailContent() {
                     <span className="text-[var(--muted)]">{lost.location_node}</span>
                   </div>
                   {lost.photos[0] && (
-                    <img
+                    <Image
                       src={lost.photos[0]}
                       alt={lost.title}
+                      width={520}
+                      height={224}
+                      unoptimized
                       className="h-28 w-full rounded-xl object-cover"
                     />
                   )}
@@ -237,9 +247,12 @@ function MatchDetailContent() {
                     <span className="text-[var(--muted)]">{found.location_node}</span>
                   </div>
                   {found.photos[0] && !found.sensitive_photo && found.photo_public ? (
-                    <img
+                    <Image
                       src={found.photos[0]}
                       alt={found.title}
+                      width={520}
+                      height={224}
+                      unoptimized
                       className="h-28 w-full rounded-xl object-cover"
                     />
                   ) : null}

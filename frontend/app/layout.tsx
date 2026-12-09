@@ -36,8 +36,16 @@ export default function RootLayout({
         className={`${fraunces.variable} ${plusJakarta.variable} min-h-screen antialiased bg-[var(--bg)] text-[var(--fg)]`}
       >
         <Providers>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-[var(--teal)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+          >
+            Skip to main content
+          </a>
           <Navbar />
-          <main className="min-h-[calc(100vh-14rem)]">{children}</main>
+          <main id="main-content" tabIndex={-1} className="min-h-[calc(100vh-14rem)] outline-none">
+            {children}
+          </main>
           <Footer />
           <AuthModal />
         </Providers>

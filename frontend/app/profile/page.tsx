@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,27 +38,32 @@ function ProfileContent() {
   const { user, setUser, logout } = useAuth();
   const { theme, setTheme } = useTheme();
 
-  const urlTab = (searchParams.get("tab") as ProfileTab) || "info";
-  const [tab, setTab] = useState<ProfileTab>(urlTab);
+  const urlTab = searchParams.get("tab") as ProfileTab | null;
+  const tab: ProfileTab =
+    urlTab && ["info", "settings", "items", "notifications"].includes(urlTab) ? urlTab : "info";
 
-  useEffect(() => {
-    if (["info", "settings", "items", "notifications"].includes(urlTab)) {
-      setTab(urlTab);
-    }
-  }, [urlTab]);
+  // Draft overrides layered over live `user` values (avoids setState in useEffect)
+  const [draft, setDraft] = useState<{
+    name?: string;
+    regNo?: string;
+    department?: string;
+    phone?: string;
+    bio?: string;
+    notifInapp?: boolean;
+    notifEmail?: boolean;
+  }>({});
+  const name = draft.name ?? user?.name ?? "";
+  const regNo = draft.regNo ?? user?.reg_no ?? "";
+  const department = draft.department ?? user?.department ?? "";
+  const phone = draft.phone ?? user?.phone ?? "";
+  const bio = draft.bio ?? user?.bio ?? "";
+  const notifInapp = draft.notifInapp ?? user?.notif_inapp ?? true;
+  const notifEmail = draft.notifEmail ?? user?.notif_email ?? true;
 
-  // Edit info state
-  const [name, setName] = useState(user?.name || "");
-  const [regNo, setRegNo] = useState(user?.reg_no || "");
-  const [department, setDepartment] = useState(user?.department || "");
-  const [phone, setPhone] = useState(user?.phone || "");
-  const [bio, setBio] = useState(user?.bio || "");
   const [savingInfo, setSavingInfo] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   // Settings state
-  const [notifInapp, setNotifInapp] = useState(user?.notif_inapp ?? true);
-  const [notifEmail, setNotifEmail] = useState(user?.notif_email ?? true);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [savingPw, setSavingPw] = useState(false);
@@ -66,18 +72,6 @@ function ProfileContent() {
 
   // My Items filter
   const [itemsSubTab, setItemsSubTab] = useState<"lost" | "found">("lost");
-
-  useEffect(() => {
-    if (user) {
-      setName(user.name || "");
-      setRegNo(user.reg_no || "");
-      setDepartment(user.department || "");
-      setPhone(user.phone || "");
-      setBio(user.bio || "");
-      setNotifInapp(user.notif_inapp);
-      setNotifEmail(user.notif_email);
-    }
-  }, [user]);
 
   const { data: myItems = [] } = useQuery<Item[]>({
     queryKey: ["my-items"],
@@ -92,7 +86,6 @@ function ProfileContent() {
   });
 
   const switchTab = (next: ProfileTab) => {
-    setTab(next);
     router.replace(`/profile?tab=${next}`);
   };
 
@@ -140,8 +133,7 @@ function ProfileContent() {
   };
 
   const handleSaveNotifPrefs = async (inapp: boolean, email: boolean) => {
-    setNotifInapp(inapp);
-    setNotifEmail(email);
+    setDraft((prev) => ({ ...prev, notifInapp: inapp, notifEmail: email }));
     try {
       const updated = await apiFetch<User>("/users/me", {
         method: "PATCH",
@@ -199,7 +191,7 @@ function ProfileContent() {
       </div>
 
       {/* Tabs Bar */}
-      <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-3">
+      <div role="tablist" aria-label="Profile sections" className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-3">
         {[
           { id: "info", label: "Edit my info", icon: UserIcon },
           { id: "settings", label: "Settings", icon: Settings },
@@ -212,6 +204,8 @@ function ProfileContent() {
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => switchTab(t.id as ProfileTab)}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer ${
                 active
@@ -235,9 +229,12 @@ function ProfileContent() {
           <CardContent className="space-y-6">
             <div className="flex items-center gap-4">
               {user.avatar_url ? (
-                <img
+                <Image
                   src={user.avatar_url}
                   alt={user.name}
+                  width={64}
+                  height={64}
+                  unoptimized
                   className="h-16 w-16 rounded-2xl object-cover border border-[var(--border)]"
                 />
               ) : (
@@ -265,32 +262,32 @@ function ProfileContent() {
             <form onSubmit={(e) => void handleSaveInfo(e)} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[var(--fg)]">Full Name</label>
-                  <Input value={name} onChange={(e) => setName(e.target.value)} required />
+                  <label htmlFor="profile-name" className="text-xs font-semibold text-[var(--fg)]">Full Name</label>
+                  <Input id="profile-name" value={name} onChange={(e) => setDraft((p) => ({ ...p, name: e.target.value }))} required />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[var(--fg)]">
+                  <label htmlFor="profile-email" className="text-xs font-semibold text-[var(--fg)]">
                     Email <span className="text-[var(--muted)]">(read-only)</span>
                   </label>
-                  <Input value={user.email} disabled />
+                  <Input id="profile-email" value={user.email} disabled />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[var(--fg)]">Registration / Roll No.</label>
-                  <Input value={regNo} onChange={(e) => setRegNo(e.target.value)} placeholder="252U1R1042" />
+                  <label htmlFor="profile-reg" className="text-xs font-semibold text-[var(--fg)]">Registration / Roll No.</label>
+                  <Input id="profile-reg" value={regNo} onChange={(e) => setDraft((p) => ({ ...p, regNo: e.target.value }))} placeholder="252U1R1042" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[var(--fg)]">Department</label>
-                  <Input value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="Computer Science" />
+                  <label htmlFor="profile-dept" className="text-xs font-semibold text-[var(--fg)]">Department</label>
+                  <Input id="profile-dept" value={department} onChange={(e) => setDraft((p) => ({ ...p, department: e.target.value }))} placeholder="Computer Science" />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-xs font-semibold text-[var(--fg)]">
+                  <label htmlFor="profile-phone" className="text-xs font-semibold text-[var(--fg)]">
                     Phone <span className="text-[var(--muted)]">(optional, kept strictly private)</span>
                   </label>
-                  <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 ..." />
+                  <Input id="profile-phone" value={phone} onChange={(e) => setDraft((p) => ({ ...p, phone: e.target.value }))} placeholder="+91 ..." />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <label className="text-xs font-semibold text-[var(--fg)]">Bio</label>
-                  <Textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="A short note about your campus role..." />
+                  <label htmlFor="profile-bio" className="text-xs font-semibold text-[var(--fg)]">Bio</label>
+                  <Textarea id="profile-bio" value={bio} onChange={(e) => setDraft((p) => ({ ...p, bio: e.target.value }))} placeholder="A short note about your campus role..." />
                 </div>
               </div>
               <Button type="submit" variant="primary" disabled={savingInfo}>

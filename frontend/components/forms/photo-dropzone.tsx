@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -93,9 +94,12 @@ export function PhotoDropzone({
                 key={`${file.name}-${idx}`}
                 className="relative overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]"
               >
-                <img
+                <Image
                   src={url}
                   alt={file.name}
+                  width={240}
+                  height={96}
+                  unoptimized
                   className="h-24 w-full object-cover"
                   onLoad={() => URL.revokeObjectURL(url)}
                 />

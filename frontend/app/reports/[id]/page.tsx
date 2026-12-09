@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -221,9 +222,12 @@ export default function ReportProcessingPage() {
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
                 {item.photos[0] && (
-                  <img
+                  <Image
                     src={item.photos[0]}
                     alt={item.title}
+                    width={640}
+                    height={320}
+                    unoptimized
                     className="h-40 w-full rounded-xl object-cover border border-[var(--border)]"
                   />
                 )}
@@ -307,9 +311,12 @@ export default function ReportProcessingPage() {
                         </div>
 
                         {matchedItem.photos[0] && !hidePhoto ? (
-                          <img
+                          <Image
                             src={matchedItem.photos[0]}
                             alt={matchedItem.title}
+                            width={520}
+                            height={256}
+                            unoptimized
                             className="h-32 w-full rounded-xl object-cover border border-[var(--border)] bg-[var(--card)]"
                           />
                         ) : hidePhoto ? (

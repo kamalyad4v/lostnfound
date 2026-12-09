@@ -41,8 +41,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refreshUser();
-  }, [refreshUser]);
+    let active = true;
+    apiFetch<{ user: User | null }>("/auth/session")
+      .then((res) => {
+        if (!active) return;
+        setUser(res.user);
+        if (res.user) setIsLoggingOut(false);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const openAuthModal = useCallback((mode: "login" | "signup" = "login") => {
     setAuthModalMode(mode);

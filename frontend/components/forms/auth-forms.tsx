@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Eye, EyeOff, Loader2, ShieldAlert } from "lucide-react";
@@ -202,14 +202,14 @@ export function SignupForm({
 
   const {
     register,
-    watch,
+    control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
   });
 
-  const pwVal = watch("password") || "";
+  const pwVal = useWatch({ control, name: "password", defaultValue: "" }) || "";
   const strength = passwordStrength(pwVal);
 
   const onSubmit = async (values: SignupValues) => {
