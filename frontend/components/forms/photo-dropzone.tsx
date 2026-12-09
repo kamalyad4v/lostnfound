@@ -62,10 +62,10 @@ export function PhotoDropzone({
             inputRef.current?.click();
           }
         }}
-        className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors cursor-pointer ${
+        className={`flex flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center transition-colors cursor-pointer ${
           dragging
-            ? "border-[var(--teal)] bg-[var(--teal-soft)]/50"
-            : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--teal)]/60"
+            ? "border-[#1E1B1A] bg-[#E8DCC4]/60"
+            : "border-[rgba(30,27,26,0.35)] bg-[#FAF5EC]/70 hover:border-[#1E1B1A]"
         }`}
       >
         <input
@@ -76,12 +76,15 @@ export function PhotoDropzone({
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
         />
-        <ImagePlus className="h-8 w-8 text-[var(--teal)] mb-2" />
-        <p className="text-sm font-semibold text-[var(--fg)]">
+        <ImagePlus className="h-7 w-7 text-[#5B3BD1] mb-2" />
+        <p className="text-sm font-medium text-[#1E1B1A]">
           Drop photos here or click to upload
         </p>
-        <p className="mt-1 text-xs text-[var(--muted)]">
-          Optional, but photos significantly improve AI visual &amp; OCR matching (up to 4 JPG/PNG/WebP, max 5 MB each).
+        <p
+          className="mt-1 text-[11px] uppercase tracking-wider text-[rgba(30,27,26,0.62)]"
+          style={{ fontFamily: "var(--font-mono-silk)" }}
+        >
+          Recommended · AI Vision &amp; OCR match · Up to 4 JPG/PNG/WebP (5 MB max)
         </p>
       </div>
 
@@ -92,7 +95,7 @@ export function PhotoDropzone({
             return (
               <div
                 key={`${file.name}-${idx}`}
-                className="relative overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]"
+                className="relative overflow-hidden border border-[rgba(30,27,26,0.2)] bg-[#EFE6D6] p-1.5"
               >
                 <Image
                   src={url}
@@ -107,7 +110,7 @@ export function PhotoDropzone({
                   type="button"
                   aria-label={`Remove ${file.name}`}
                   onClick={() => onChange(files.filter((_, i) => i !== idx))}
-                  className="absolute right-1.5 top-1.5 rounded-full bg-black/65 p-1 text-white hover:bg-black cursor-pointer"
+                  className="absolute right-2.5 top-2.5 rounded-full bg-[#1E1B1A]/85 p-1 text-white hover:bg-[#1E1B1A] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

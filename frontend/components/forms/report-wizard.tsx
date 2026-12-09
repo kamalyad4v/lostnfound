@@ -1,20 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Lock } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  Lock,
+  Sparkles,
+  User as UserIcon,
+} from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
 import { apiFetch, ApiError } from "@/lib/api";
-import { CATEGORIES, ITEM_COLORS } from "@/lib/constants";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input, Textarea } from "@/components/ui/input";
+import { BRAND, CATEGORIES, ITEM_COLORS } from "@/lib/constants";
 import { Stepper } from "@/components/ui/stepper";
 import { CategoryIcon } from "@/components/items/category-icon";
 import { PhotoDropzone } from "./photo-dropzone";
 import { ChipInput } from "./chip-input";
 import { LocationPicker } from "./location-picker";
 import { DateTimeWindowPicker } from "./datetime-window-picker";
+import "./report-wizard.css";
 
 function toLocalInputString(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -25,12 +34,13 @@ function toLocalInputString(date: Date): string {
 
 export function ReportWizard({ type }: { type: "lost" | "found" }) {
   const router = useRouter();
+  const { user } = useAuth();
   const isLost = type === "lost";
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
-  const now = new Date();
-  const twentyFourHoursAgo = new Date(now.getTime() - 24 * 3600 * 1000);
+  const [now] = useState(() => new Date());
+  const [twentyFourHoursAgo] = useState(() => new Date(Date.now() - 24 * 3600 * 1000));
 
   // Step 1
   const [title, setTitle] = useState("");
@@ -41,6 +51,17 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
   const [photos, setPhotos] = useState<File[]>([]);
   const [photoPublic, setPhotoPublic] = useState(true);
 
+  const previewUrl = useMemo(
+    () => (photos[0] ? URL.createObjectURL(photos[0]) : null),
+    [photos]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
   // Step 2 (Private)
   const [contents, setContents] = useState<string[]>([]);
   const [marks, setMarks] = useState<string[]>([]);
@@ -50,9 +71,9 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
   // Step 3 (Where & When)
   const [locationNode, setLocationNode] = useState("LIBRARY");
   const [locationText, setLocationText] = useState("");
-  const [timeFrom, setTimeFrom] = useState(toLocalInputString(twentyFourHoursAgo));
-  const [timeTo, setTimeTo] = useState(toLocalInputString(now));
-  const [foundAt, setFoundAt] = useState(toLocalInputString(now));
+  const [timeFrom, setTimeFrom] = useState(() => toLocalInputString(twentyFourHoursAgo));
+  const [timeTo, setTimeTo] = useState(() => toLocalInputString(now));
+  const [foundAt, setFoundAt] = useState(() => toLocalInputString(now));
   const [itemHolder, setItemHolder] = useState<"finder" | "security_desk" | "original_place">(
     "security_desk"
   );
@@ -145,335 +166,440 @@ export function ReportWizard({ type }: { type: "lost" | "found" }) {
     }
   };
 
+  const catLabel = CATEGORIES.find((c) => c.id === category)?.label || category;
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <div className="mb-6 space-y-1">
-        <span
-          className={`inline-block rounded-full px-3 py-0.5 text-xs font-bold uppercase ${
-            isLost
-              ? "bg-[var(--amber-soft)] text-amber-900 dark:text-amber-300"
-              : "bg-[var(--teal-soft)] text-[var(--teal)]"
-          }`}
-        >
-          {isLost ? "Add Your Lost Item" : "Report Found Item"}
-        </span>
-        <h1 className="font-display text-3xl font-bold text-[var(--fg)]">
-          {isLost ? "Tell us what you lost" : "Help return a found item"}
-        </h1>
-        <p className="text-sm text-[var(--muted)]">
-          {isLost
-            ? "Our AI agents will scan found items first; if no match is found, your report stays active in the Lost section."
-            : "Our AI agents will check lost reports immediately; if no match exists, a privacy-redacted listing goes to the Found section."}
-        </p>
-      </div>
+    <div className="atelier-wizard">
+      {/* Cohesive Silk Atelier Navigation Header */}
+      <header className="w-nav">
+        <Link href="/" className="w-logo">
+          {BRAND}
+        </Link>
+        <nav aria-label="Atelier navigation" className="w-nav-links">
+          <Link href="/lost">Lost Section</Link>
+          <Link href="/found">Found Section</Link>
+          <Link href="/lost/new" className={isLost ? "active" : ""}>
+            Add Your Lost Item
+          </Link>
+          <Link href="/found/new" className={!isLost ? "active" : ""}>
+            Report Found Item
+          </Link>
+        </nav>
 
-      <Stepper steps={steps} currentStep={step} />
+        <div className="w-nav-right">
+          <span className="hidden sm:inline-flex w-pill-tag">
+            <Sparkles className="h-3 w-3 text-[#5B3BD1]" />
+            Multi-Agent Intake
+          </span>
+          <Link
+            href={user ? "/profile" : `/login?returnTo=${encodeURIComponent(isLost ? "/lost/new" : "/found/new")}`}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[rgba(30,27,26,0.3)] bg-white/70 px-3 text-xs font-medium text-[#1E1B1A] hover:border-[#1E1B1A] transition-colors"
+            style={{ fontFamily: "var(--font-mono-silk)" }}
+          >
+            <UserIcon className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{user ? "MY PROFILE" : "LOG IN"}</span>
+          </Link>
+        </div>
+      </header>
 
-      <Card>
-        <CardContent className="p-6 sm:p-8 space-y-6">
-          {/* STEP 1 */}
-          {step === 0 && (
-            <div className="space-y-5">
-              <div className="space-y-1.5">
-                <label htmlFor="item-title" className="text-xs font-semibold text-[var(--fg)]">
-                  Item Title *
-                </label>
-                <Input
-                  id="item-title"
-                  placeholder={
-                    isLost
-                      ? "e.g. Black Fastrack wallet"
-                      : "e.g. Black leather bifold wallet"
-                  }
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+      <div className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-8 lg:py-12">
+        <div className="grid gap-10 lg:grid-cols-[340px_1fr] lg:items-start">
+          {/* Left Sticky Editorial Column + Live Gallery Portrait Mat */}
+          <aside className="space-y-6 lg:sticky lg:top-24">
+            <div className="space-y-3">
+              <span className="w-pill-tag">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    isLost ? "bg-[#F2A541]" : "bg-[#5B3BD1]"
+                  }`}
                 />
-              </div>
+                {isLost ? "Add Your Lost Item" : "Report Found Item"}
+              </span>
 
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-[var(--fg)]">Category *</label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {CATEGORIES.map((c) => {
-                    const active = category === c.id;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setCategory(c.id)}
-                        className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-2.5 text-center transition-all cursor-pointer ${
-                          active
-                            ? "border-[var(--teal)] bg-[var(--teal-soft)]/70 text-[var(--teal)] shadow-xs"
-                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--fg)]"
-                        }`}
-                      >
-                        <CategoryIcon category={c.id} className="h-4 w-4" />
-                        <span className="text-[11px] font-semibold leading-tight">{c.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <h1 className="w-cond text-4xl sm:text-5xl font-semibold uppercase tracking-tight leading-[0.95] text-[#1E1B1A]">
+                {isLost ? "Tell us what you lost" : "Help return a found item"}
+              </h1>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label htmlFor="item-color" className="text-xs font-semibold text-[var(--fg)]">
-                    Primary Color
-                  </label>
-                  <select
-                    id="item-color"
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-sm capitalize text-[var(--fg)] focus:border-[var(--teal)] focus:outline-none"
-                  >
-                    {ITEM_COLORS.map((col) => (
-                      <option key={col} value={col}>
-                        {col}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <p className="text-[15px] leading-relaxed text-[rgba(30,27,26,0.68)]">
+                {isLost
+                  ? "Our AI agents scan the Found Archive across visual embeddings, OCR text, and campus walking distance immediately."
+                  : "Our AI agents compare this report against active Lost dispatches while shielding sensitive details from public view."}
+              </p>
+            </div>
 
-                <div className="space-y-1.5">
-                  <label htmlFor="item-brand" className="text-xs font-semibold text-[var(--fg)]">
-                    Brand <span className="text-[var(--muted)]">(optional)</span>
-                  </label>
-                  <Input
-                    id="item-brand"
-                    placeholder="e.g. Fastrack, boAt, Casio, HP"
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
+            {/* Live Gallery Portrait Mat Preview */}
+            <div className="w-mat p-4 hidden sm:block">
+              <div className="aspect-[4/3] w-full overflow-hidden border border-[rgba(30,27,26,0.12)] bg-[#FAF5EC] flex items-center justify-center relative">
+                {previewUrl ? (
+                  <Image
+                    src={previewUrl}
+                    alt={title || "Item photo preview"}
+                    width={420}
+                    height={315}
+                    unoptimized
+                    className="h-full w-full object-cover"
                   />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="item-desc" className="text-xs font-semibold text-[var(--fg)]">
-                  Short Description *
-                </label>
-                <Textarea
-                  id="item-desc"
-                  placeholder="Describe the item's appearance and how/where it went missing or was spotted..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-[var(--fg)]">
-                  Photos <span className="text-[var(--muted)]">(optional, strongly recommended)</span>
-                </label>
-                <PhotoDropzone files={photos} onChange={setPhotos} />
-              </div>
-
-              {!isLost && (
-                <label className="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-xs font-medium text-[var(--fg)] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={photoPublic}
-                    onChange={(e) => setPhotoPublic(e.target.checked)}
-                    className="h-4 w-4 accent-[var(--teal)]"
-                  />
-                  Show first photo publicly (automatically hidden if our Vision Agent detects an ID card or face)
-                </label>
-              )}
-            </div>
-          )}
-
-          {/* STEP 2 */}
-          {step === 1 && (
-            <div className="space-y-5">
-              <div className="flex items-start gap-3 rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-soft)]/60 p-4 text-xs text-[var(--fg)]">
-                <Lock className="h-4 w-4 shrink-0 text-[var(--teal)] mt-0.5" />
-                <div>
-                  <p className="font-bold">These details stay strictly private</p>
-                  <p className="mt-0.5 text-[var(--muted)]">
-                    {isLost
-                      ? "Used internally by our matching engine and never exposed on public Found listings."
-                      : "These become the verification ground truth. Our Verification Agent generates ownership questions from them."}
-                  </p>
-                </div>
-              </div>
-
-              <ChipInput
-                label="Contents inside / attached accessories"
-                placeholder="e.g. college ID card, metro card (press Enter)"
-                values={contents}
-                onChange={setContents}
-              />
-
-              <ChipInput
-                label="Distinguishing marks, stickers, or scratches"
-                placeholder="e.g. scratch near zip, blue sticker (press Enter)"
-                values={marks}
-                onChange={setMarks}
-              />
-
-              <div className="space-y-1.5">
-                <label htmlFor="item-ident" className="text-xs font-semibold text-[var(--fg)]">
-                  Engraved / printed name, roll number, or serial{" "}
-                  <span className="text-[var(--muted)]">(optional)</span>
-                </label>
-                <Input
-                  id="item-ident"
-                  placeholder="e.g. RAVI, 252U1R1042, or last 4 of serial"
-                  value={identifierText}
-                  onChange={(e) => setIdentifierText(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="item-extra" className="text-xs font-semibold text-[var(--fg)]">
-                  Anything else only the owner would know{" "}
-                  <span className="text-[var(--muted)]">(optional)</span>
-                </label>
-                <Input
-                  id="item-extra"
-                  placeholder="e.g. lock-screen wallpaper, keychain color"
-                  value={extraNote}
-                  onChange={(e) => setExtraNote(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* STEP 3 */}
-          {step === 2 && (
-            <div className="space-y-5">
-              <LocationPicker
-                node={locationNode}
-                locationText={locationText}
-                onNodeChange={setLocationNode}
-                onTextChange={setLocationText}
-              />
-
-              <DateTimeWindowPicker
-                mode={type}
-                timeFrom={timeFrom}
-                timeTo={timeTo}
-                foundAt={foundAt}
-                onTimeFromChange={setTimeFrom}
-                onTimeToChange={setTimeTo}
-                onFoundAtChange={setFoundAt}
-              />
-
-              {!isLost && (
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-[var(--fg)]">
-                    Where is the item right now? *
-                  </label>
-                  <div className="grid gap-2.5 sm:grid-cols-3">
-                    {[
-                      { id: "security_desk", label: "Handed to Security Desk" },
-                      { id: "finder", label: "Keeping it safely with me" },
-                      { id: "original_place", label: "Left at original place" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() =>
-                          setItemHolder(
-                            opt.id as "finder" | "security_desk" | "original_place"
-                          )
-                        }
-                        className={`rounded-xl border p-3 text-left text-xs font-semibold transition-all cursor-pointer ${
-                          itemHolder === opt.id
-                            ? "border-[var(--teal)] bg-[var(--teal-soft)]/70 text-[var(--teal)]"
-                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--fg)]"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* STEP 4 */}
-          {step === 3 && (
-            <div className="space-y-5">
-              <h2 className="font-display text-xl font-bold text-[var(--fg)]">
-                Review your {type} report
-              </h2>
-
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <span className="text-[var(--muted)]">Title</span>
-                    <p className="font-bold text-[var(--fg)]">{title}</p>
-                  </div>
-                  <div>
-                    <span className="text-[var(--muted)]">Category / Color</span>
-                    <p className="font-bold capitalize text-[var(--fg)]">
-                      {category.replace("_", " ")} • {color}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[var(--muted)]">Campus Node</span>
-                    <p className="font-bold text-[var(--fg)]">{locationNode}</p>
-                  </div>
-                  <div>
-                    <span className="text-[var(--muted)]">Private Details</span>
-                    <p className="font-bold text-[var(--fg)]">
-                      {marks.length} mark(s), {contents.length} content(s)
-                    </p>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-[var(--muted)]">Description</span>
-                  <p className="mt-0.5 text-[var(--fg)]">{description}</p>
-                </div>
-              </div>
-
-              <label className="flex items-start gap-2.5 text-xs text-[var(--fg)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[var(--teal)]"
-                />
-                <span>
-                  I confirm these details are accurate to the best of my knowledge and agree to campus privacy &amp; verification guidelines.
-                </span>
-              </label>
-            </div>
-          )}
-
-          {/* Navigation Controls */}
-          <div className="flex items-center justify-between border-t border-[var(--border)] pt-5">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={step === 0 || submitting}
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
-            >
-              <ArrowLeft className="h-4 w-4" /> Back
-            </Button>
-
-            {step < 3 ? (
-              <Button type="button" variant="primary" onClick={handleNext}>
-                Continue <ArrowRight className="h-4 w-4" />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant={isLost ? "amber" : "primary"}
-                size="lg"
-                disabled={submitting}
-                onClick={() => void handleSubmit()}
-              >
-                {submitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <CheckCircle2 className="h-4 w-4" />
+                  <div className="flex flex-col items-center gap-2 text-center px-4">
+                    <CategoryIcon category={category} className="h-10 w-10 text-[#1E1B1A]/45" />
+                    <span className="w-mono text-[10px] uppercase tracking-widest text-[rgba(30,27,26,0.5)]">
+                      {previewUrl ? "Photo attached" : "Archival Preview · Add Photo"}
+                    </span>
+                  </div>
                 )}
-                Submit &amp; Run AI Matching
-              </Button>
-            )}
+                <span className="w-mono absolute left-2.5 top-2.5 bg-[#1E1B1A] px-2 py-0.5 text-[9px] uppercase tracking-widest text-white">
+                  {isLost ? "LOST DISPATCH" : "FOUND ARCHIVE"}
+                </span>
+              </div>
+
+              <div className="mt-3.5 space-y-1">
+                <p className="w-serif text-base font-medium text-[#1E1B1A] truncate">
+                  {title.trim() || (isLost ? "Untitled lost item" : "Untitled found item")}
+                </p>
+                <p className="w-serif text-xs italic text-[rgba(30,27,26,0.62)]">
+                  {catLabel} · {color} {brand.trim() ? `· ${brand.trim()}` : ""}
+                </p>
+                <div className="flex items-center justify-between pt-2 border-t border-[rgba(30,27,26,0.12)] w-mono text-[10px] uppercase tracking-wider text-[rgba(30,27,26,0.6)]">
+                  <span>{locationNode}</span>
+                  <span>
+                    {marks.length + contents.length} private clues
+                  </span>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          {/* Right Paper-White Atelier Form Sheet */}
+          <div className="w-card rounded-2xl p-6 sm:p-9">
+            <Stepper steps={steps} currentStep={step} variant="silk" />
+
+            <div className="space-y-6">
+              {/* STEP 1 */}
+              {step === 0 && (
+                <div className="space-y-5">
+                  <div>
+                    <label htmlFor="item-title" className="w-label">
+                      Item Title *
+                    </label>
+                    <input
+                      id="item-title"
+                      placeholder={
+                        isLost
+                          ? "e.g. Black Fastrack wallet"
+                          : "e.g. Black leather bifold wallet"
+                      }
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className="w-input h-11"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="w-label">Category *</label>
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                      {CATEGORIES.map((c) => {
+                        const active = category === c.id;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setCategory(c.id)}
+                            className={`w-chip flex flex-col items-center justify-center gap-1.5 rounded-lg p-2.5 text-center ${
+                              active ? "on" : ""
+                            }`}
+                          >
+                            <CategoryIcon category={c.id} className="h-4 w-4" />
+                            <span className="text-[10px] font-medium leading-tight uppercase">
+                              {c.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="item-color" className="w-label">
+                        Primary Color
+                      </label>
+                      <select
+                        id="item-color"
+                        value={color}
+                        onChange={(e) => setColor(e.target.value)}
+                        className="w-select h-11 capitalize"
+                      >
+                        {ITEM_COLORS.map((col) => (
+                          <option key={col} value={col}>
+                            {col}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="item-brand" className="w-label">
+                        Brand <span className="opacity-55">(optional)</span>
+                      </label>
+                      <input
+                        id="item-brand"
+                        placeholder="e.g. Fastrack, boAt, Casio, HP"
+                        value={brand}
+                        onChange={(e) => setBrand(e.target.value)}
+                        className="w-input h-11"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="item-desc" className="w-label">
+                      Short Description *
+                    </label>
+                    <textarea
+                      id="item-desc"
+                      rows={3}
+                      placeholder="Describe the item's appearance and how/where it went missing or was spotted..."
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-textarea min-h-[104px]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="w-label">
+                      Photos <span className="opacity-55">(optional, strongly recommended)</span>
+                    </label>
+                    <PhotoDropzone files={photos} onChange={setPhotos} />
+                  </div>
+
+                  {!isLost && (
+                    <label className="flex items-center gap-3 rounded-lg border border-[rgba(30,27,26,0.2)] bg-[#FAF5EC] p-3.5 text-sm text-[#1E1B1A] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={photoPublic}
+                        onChange={(e) => setPhotoPublic(e.target.checked)}
+                        className="h-4 w-4 accent-[#1E1B1A]"
+                      />
+                      <span>
+                        Show first photo publicly (automatically hidden if our Vision Agent detects an ID card or face)
+                      </span>
+                    </label>
+                  )}
+                </div>
+              )}
+
+              {/* STEP 2 */}
+              {step === 1 && (
+                <div className="space-y-5">
+                  <div className="flex items-start gap-3 rounded-xl border border-[#5B3BD1]/25 bg-[#E7E3FB]/55 p-4 text-sm text-[#1E1B1A]">
+                    <Lock className="h-4 w-4 shrink-0 text-[#5B3BD1] mt-1" />
+                    <div>
+                      <p className="w-mono text-xs font-semibold uppercase tracking-wider text-[#1E1B1A]">
+                        These details stay strictly private
+                      </p>
+                      <p className="mt-1 text-sm text-[rgba(30,27,26,0.72)]">
+                        {isLost
+                          ? "Used internally by our matching engine and never exposed on public Found listings."
+                          : "These become the verification ground truth. Our Verification Agent generates ownership questions from them."}
+                      </p>
+                    </div>
+                  </div>
+
+                  <ChipInput
+                    label="Contents inside / attached accessories"
+                    placeholder="e.g. college ID card, metro card (press Enter)"
+                    values={contents}
+                    onChange={setContents}
+                  />
+
+                  <ChipInput
+                    label="Distinguishing marks, stickers, or scratches"
+                    placeholder="e.g. scratch near zip, blue sticker (press Enter)"
+                    values={marks}
+                    onChange={setMarks}
+                  />
+
+                  <div>
+                    <label htmlFor="item-ident" className="w-label">
+                      Engraved / printed name, roll number, or serial{" "}
+                      <span className="opacity-55">(optional)</span>
+                    </label>
+                    <input
+                      id="item-ident"
+                      placeholder="e.g. RAVI, 252U1R1042, or last 4 of serial"
+                      value={identifierText}
+                      onChange={(e) => setIdentifierText(e.target.value)}
+                      className="w-input h-11"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="item-extra" className="w-label">
+                      Anything else only the owner would know{" "}
+                      <span className="opacity-55">(optional)</span>
+                    </label>
+                    <input
+                      id="item-extra"
+                      placeholder="e.g. lock-screen wallpaper, keychain color"
+                      value={extraNote}
+                      onChange={(e) => setExtraNote(e.target.value)}
+                      className="w-input h-11"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3 */}
+              {step === 2 && (
+                <div className="space-y-5">
+                  <LocationPicker
+                    node={locationNode}
+                    locationText={locationText}
+                    onNodeChange={setLocationNode}
+                    onTextChange={setLocationText}
+                  />
+
+                  <DateTimeWindowPicker
+                    mode={type}
+                    timeFrom={timeFrom}
+                    timeTo={timeTo}
+                    foundAt={foundAt}
+                    onTimeFromChange={setTimeFrom}
+                    onTimeToChange={setTimeTo}
+                    onFoundAtChange={setFoundAt}
+                  />
+
+                  {!isLost && (
+                    <div>
+                      <label className="w-label">Where is the item right now? *</label>
+                      <div className="grid gap-2.5 sm:grid-cols-3">
+                        {[
+                          { id: "security_desk", label: "Handed to Security Desk" },
+                          { id: "finder", label: "Keeping it safely with me" },
+                          { id: "original_place", label: "Left at original place" },
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={itemHolder === opt.id}
+                            onClick={() =>
+                              setItemHolder(
+                                opt.id as "finder" | "security_desk" | "original_place"
+                              )
+                            }
+                            className={`w-chip rounded-lg p-3.5 text-left text-xs ${
+                              itemHolder === opt.id ? "on" : ""
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* STEP 4 */}
+              {step === 3 && (
+                <div className="space-y-5">
+                  <h2 className="w-cond text-2xl font-semibold uppercase tracking-tight text-[#1E1B1A]">
+                    Review your {type} report
+                  </h2>
+
+                  <div className="rounded-xl border border-[rgba(30,27,26,0.2)] bg-[#FAF5EC] p-5 space-y-4 text-sm">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <span className="w-mono text-[10px] uppercase tracking-wider text-[rgba(30,27,26,0.58)]">
+                          Title
+                        </span>
+                        <p className="font-medium text-[#1E1B1A] mt-0.5">{title}</p>
+                      </div>
+                      <div>
+                        <span className="w-mono text-[10px] uppercase tracking-wider text-[rgba(30,27,26,0.58)]">
+                          Category / Color
+                        </span>
+                        <p className="font-medium capitalize text-[#1E1B1A] mt-0.5">
+                          {category.replace("_", " ")} • {color}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="w-mono text-[10px] uppercase tracking-wider text-[rgba(30,27,26,0.58)]">
+                          Campus Node
+                        </span>
+                        <p className="font-medium text-[#1E1B1A] mt-0.5">{locationNode}</p>
+                      </div>
+                      <div>
+                        <span className="w-mono text-[10px] uppercase tracking-wider text-[rgba(30,27,26,0.58)]">
+                          Private Details
+                        </span>
+                        <p className="font-medium text-[#1E1B1A] mt-0.5">
+                          {marks.length} mark(s), {contents.length} content(s)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="pt-3 border-t border-[rgba(30,27,26,0.12)]">
+                      <span className="w-mono text-[10px] uppercase tracking-wider text-[rgba(30,27,26,0.58)]">
+                        Description
+                      </span>
+                      <p className="mt-1 text-[#1E1B1A] leading-relaxed">{description}</p>
+                    </div>
+                  </div>
+
+                  <label className="flex items-start gap-2.5 text-sm text-[#1E1B1A] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                      className="mt-1 h-4 w-4 accent-[#1E1B1A]"
+                    />
+                    <span>
+                      I confirm these details are accurate to the best of my knowledge and agree to campus privacy &amp; verification guidelines.
+                    </span>
+                  </label>
+                </div>
+              )}
+
+              {/* Navigation Controls */}
+              <div className="flex items-center justify-between border-t border-[rgba(30,27,26,0.16)] pt-6">
+                <button
+                  type="button"
+                  disabled={step === 0 || submitting}
+                  onClick={() => setStep((s) => Math.max(0, s - 1))}
+                  className="w-btn-outline rounded-lg"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" /> Back
+                </button>
+
+                {step < 3 ? (
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="w-cta rounded-lg"
+                  >
+                    Continue <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleSubmit()}
+                    className="w-cta rounded-lg"
+                  >
+                    {submitting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" />
+                    )}
+                    Submit &amp; Run AI Matching
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

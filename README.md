@@ -74,7 +74,7 @@ Report + Photos (up to 4 images -> EXIF-stripped -> Cloudinary)
 - **Zero-Downtime Fallback Chain:** `Neon AI Gateway` (if active) → `Direct Gemini API` (with automatic `GEMINI_MODEL_PRO → GEMINI_MODEL_FAST` cooldown fallback on HTTP 429) → `mockClient.ts` deterministic offline engine.
 
 ### Fraud Risk & Decoy Verification Gate
-- **Risk rules (`risk.py`):** Evaluates claim velocity (`+0.25`), answer echo against public wording (`+0.25`), instant pasted answers `< 4s` (`+0.10`), `< 24h` new account claiming high-value items (`+0.20`), prior rejected claims (`+0.20`), and ID-name mismatch (`+0.30`). `risk > 0.60` forces human review.
+- **Risk rules (`frontend/lib/server/ai/engine/risk.ts`):** Evaluates claim velocity (`+0.25`), answer echo against public wording (`+0.25`), instant pasted answers `< 4s` (`+0.10`), `< 24h` new account claiming high-value items (`+0.20`), prior rejected claims (`+0.20`), and ID-name mismatch (`+0.30`). `risk > 0.60` forces human review.
 - **Decoy trap:** Every verification challenge embeds 1 plausible feature the item does *not* have; affirming it immediately fails the attempt (3 max attempts before a 24h lock + Security Desk escalation).
 
 ---
@@ -82,11 +82,11 @@ Report + Photos (up to 4 images -> EXIF-stripped -> Cloudinary)
 ## 4. Assumptions Made
 
 Full details are documented in [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md). Key assumptions:
-1. **Campus Topology:** Modeled around 12 representative campus nodes (`MAIN-GATE`, `SEC-DESK`, `LIBRARY`, `CANTEEN`, `LAB-BLK`, `HOSTEL`, `SPORTS`, etc.) with walking-meter edges in `campus.json`; easily customizable for any university.
+1. **Campus Topology:** Modeled around 12 representative campus nodes (`MAIN-GATE`, `SEC-DESK`, `LIBRARY`, `CANTEEN`, `LAB-BLK`, `HOSTEL`, `SPORTS`, etc.) with walking-meter edges in `frontend/lib/server/ai/data/campus.json`; easily customizable for any university.
 2. **Privacy First Over Direct Chat:** Parties never see each other's phone number, email, or `hidden_profile`. All coordination flows through anonymized notifications and Security Desk handovers (QR + 6-digit OTP).
 3. **High-Value Safeguard:** Laptops, phones, ID cards, and keys always route to Security Desk confirmation even after passing automated verification.
 4. **Same-User Demo Support:** Retrieval permits matching a user's own Lost and Found test submissions while still isolating cross-account claims cleanly.
-5. **Dual-Runtime Continuity:** The primary full-stack application runs natively inside Next.js App Router (`frontend/app/api/**`) for single-click **Vercel** deployment against **Neon Postgres** and **Cloudinary**, while `backend/` retains the reference FastAPI/Python suite and seed utility.
+5. **100% Pure Next.js Full-Stack Architecture:** All UI pages, API routes (`frontend/app/api/**`), PostgreSQL access, Cloudinary uploads, and AI orchestration run natively in TypeScript inside Next.js App Router for zero-friction single-project deployment on **Vercel** against **Neon Postgres** (seeded via `npm run seed` / `frontend/scripts/seed.ts`).
 
 ---
 
@@ -96,10 +96,10 @@ Full details are documented in [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md). Key
 |---|---|
 | **Code Quality** | Strict TypeScript (`tsc --noEmit` 0 errors), ESLint (`0 errors, 0 warnings`), modular domain separation (`lib/server/{ai,db,security,storage,serializers}`), shared `matchHelpers.ts`, and Zod validation across every form & API route. |
 | **Security** | `bcrypt` password hashing (`bcryptjs`), `HS256` JWTs with `jti`/`iat` claims in `httpOnly` `SameSite=Lax` cookies, CSRF `Origin` validation middleware, HTTP security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`), bounded sliding-window rate limiter, `sharp` decompression-bomb (`<= 36MP`) & EXIF-stripping pipeline, prompt-injection delimiter escaping, strict server-side hidden-profile & decoy-answer redaction, and append-only `audit_logs`. |
-| **Efficiency** | Pooled Neon Postgres (`pg` + `@vercel/functions` `attachDatabasePool`), SQL `COUNT(*)` + `LIMIT`/`OFFSET` pagination, batch `getBestConfidenceMap` eliminating N+1 queries, memoized campus Dijkstra distances, content-hash AI response cache, `≤ 1280px` Gemini image downscaling, concurrency semaphore (`max 3`), and parallel `Promise.all` Vision Compare + Matcher execution. |
-| **Testing** | Automated TypeScript unit & security suite (`npm test` in `frontend/tests/server-engine.test.ts`), Next.js `tsc --noEmit` + `eslint` + `next build`, GitHub Actions CI workflow (`.github/workflows/ci.yml`), plus Python `pytest` suite (`backend/tests/`). |
-| **Accessibility** | Skip-to-main-content keyboard link, semantic landmarks (`<nav>`, `<main id="main-content">`, `role="tablist"`/`role="tab"`), `aria-live="polite"` on the live AI AgentTimeline, `MotionConfig reducedMotion="user"` respecting OS motion settings, explicit `aria-label`s, `<label htmlFor>` pairings, and light/dark WCAG contrast tokens. |
-| **Problem Statement Alignment** | Covers 100% of the PromptWars brief: image + OCR intelligence, text/location/time matching, auto-detection, decoy-protected ownership Q&A, real-time notifications, multi-agent coordination, and Security Desk recovery confirmation. |
+| **Efficiency** | Pooled Neon Postgres (`pg` + `@vercel/functions` `attachDatabasePool` with keepAlive & transient retry), SQL `COUNT(*)` + `LIMIT`/`OFFSET` pagination, batch `getBestConfidenceMap` eliminating N+1 queries, memoized campus Dijkstra distances, content-hash AI response cache, `≤ 1280px` Gemini image downscaling, concurrency semaphore (`max 3`), and parallel `Promise.all` Vision Compare + Matcher execution. |
+| **Testing** | Automated TypeScript unit & security suite (`npm test` in `frontend/tests/server-engine.test.ts`), full 11-step Playwright Chrome end-to-end verification (`npm run test:e2e` / `scripts/e2e-verify.mjs`), Next.js `tsc --noEmit` + `eslint` + `next build`, and GitHub Actions CI workflow (`.github/workflows/ci.yml`). |
+| **Accessibility** | Skip-to-main-content keyboard link, semantic landmarks (`<nav>`, `<main id="main-content">`, `role="tablist"`/`role="tab"`), `aria-live="polite"` on the live AI AgentTimeline, `prefers-reduced-motion` handling in both Three.js WebGL scenes and `MotionConfig reducedMotion="user"`, explicit `aria-label`/`aria-pressed` attributes, `<label htmlFor>` pairings, and WCAG contrast tokens. |
+| **Problem Statement Alignment** | Covers 100% of the PromptWars brief: image + OCR intelligence, text/location/time matching, auto-detection, decoy-protected ownership Q&A, real-time notifications, multi-agent coordination, and Security Desk recovery confirmation, presented with a cohesive 3D Honeybee home (`/`), 3D Champagne Silk gallery catalogs (`/lost`, `/found`), and Champagne Silk Intake Studios (`/lost/new`, `/found/new`). |
 
 ---
 
@@ -123,7 +123,7 @@ npm run build
 ```
 
 ### Deploy on Vercel (1-Click Full Stack)
-- Set **Root Directory** to `frontend` (or use the root `vercel.json`).
+- Set **Root Directory** to `frontend` in Vercel Project Settings and leave **Install / Build / Output** overrides off (`frontend/vercel.json` configures `npm install`, `npm run build`, `.next` automatically; or deploy from the repo root with root `vercel.json`).
 - Add Environment Variables in Vercel: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `SECRET_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL_FAST`, `GEMINI_MODEL_PRO`, `GEMINI_EMBED_MODEL`, `LOST_AND_FOUND_MOCK`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `COOKIE_SECURE=true`.
 - Seeded demo accounts (in Neon Postgres):
   - **Admin / Security Desk:** `admin@reunite.local` / `Admin@12345`

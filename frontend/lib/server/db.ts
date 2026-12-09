@@ -22,10 +22,14 @@ function getPool(): Pool {
     connectionString,
     max: 5,
     idleTimeoutMillis: 20_000,
-    connectionTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 25_000,
+    keepAlive: true,
     ssl: connectionString.includes("localhost") || connectionString.includes("127.0.0.1")
       ? undefined
       : { rejectUnauthorized: false },
+  });
+  pool.on("error", () => {
+    // Allow pg-pool to discard terminated idle connections silently
   });
   attachDatabasePool(pool);
   globalThis.__reunitePgPool = pool;
@@ -37,7 +41,7 @@ export async function ensureSchema(): Promise<void> {
     return globalThis.__reuniteSchemaPromise;
   }
   const pool = getPool();
-  globalThis.__reuniteSchemaPromise = (async () => {
+  const promise = (async () => {
     const ddlStatements = [
       `CREATE TABLE IF NOT EXISTS users (
         id VARCHAR(36) PRIMARY KEY,
@@ -160,8 +164,22 @@ export async function ensureSchema(): Promise<void> {
     for (const stmt of ddlStatements) {
       await pool.query(stmt);
     }
-  })();
-  return globalThis.__reuniteSchemaPromise;
+  })().catch((err) => {
+    globalThis.__reuniteSchemaPromise = undefined;
+    throw err;
+  });
+  globalThis.__reuniteSchemaPromise = promise;
+  return promise;
+}
+
+function isTransientDbError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+  return (
+    msg.includes("connection terminated") ||
+    msg.includes("connection timeout") ||
+    msg.includes("econnreset") ||
+    msg.includes("etimedout")
+  );
 }
 
 export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
@@ -169,7 +187,14 @@ export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
   params: unknown[] = []
 ): Promise<QueryResult<T>> {
   await ensureSchema();
-  return getPool().query<T>(sql, params);
+  try {
+    return await getPool().query<T>(sql, params);
+  } catch (err) {
+    if (isTransientDbError(err)) {
+      return getPool().query<T>(sql, params);
+    }
+    throw err;
+  }
 }
 
 export async function dbQueryOne<T extends QueryResultRow = QueryResultRow>(

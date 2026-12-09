@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 
 export function ChipInput({
   label,
@@ -29,9 +27,9 @@ export function ChipInput({
 
   return (
     <div className="space-y-2">
-      <label className="text-xs font-semibold text-[var(--fg)]">{label}</label>
+      <label className="w-label">{label}</label>
       <div className="flex gap-2">
-        <Input
+        <input
           value={draft}
           placeholder={placeholder}
           onChange={(e) => setDraft(e.target.value)}
@@ -41,24 +39,31 @@ export function ChipInput({
               addChip();
             }
           }}
+          className="w-input"
         />
-        <Button type="button" variant="outline" onClick={addChip} aria-label={`Add ${label}`}>
-          <Plus className="h-4 w-4" /> Add
-        </Button>
+        <button
+          type="button"
+          onClick={addChip}
+          aria-label={`Add ${label}`}
+          className="w-btn-outline shrink-0 rounded-lg"
+        >
+          <Plus className="h-3.5 w-3.5" /> Add
+        </button>
       </div>
       {values.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 pt-1">
+        <div className="flex flex-wrap gap-2 pt-1">
           {values.map((chip) => (
             <span
               key={chip}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--teal)]/30 bg-[var(--teal-soft)]/70 px-3 py-1 text-xs font-semibold text-[var(--teal)]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#1E1B1A] bg-[#E8DCC4] px-3 py-1 text-[11px] font-medium text-[#1E1B1A]"
+              style={{ fontFamily: "var(--font-mono-silk)" }}
             >
               {chip}
               <button
                 type="button"
                 aria-label={`Remove ${chip}`}
                 onClick={() => onChange(values.filter((v) => v !== chip))}
-                className="hover:text-[var(--red)] cursor-pointer"
+                className="hover:opacity-60 cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>

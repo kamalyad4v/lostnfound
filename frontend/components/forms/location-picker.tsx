@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import type { CampusData } from "@/lib/types";
-import { Input } from "@/components/ui/input";
 
 export function LocationPicker({
   node,
@@ -24,15 +23,15 @@ export function LocationPicker({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="space-y-1.5">
-        <label htmlFor="loc-node" className="text-xs font-semibold text-[var(--fg)]">
+      <div>
+        <label htmlFor="loc-node" className="w-label">
           Campus Location / Building *
         </label>
         <select
           id="loc-node"
           value={node}
           onChange={(e) => onNodeChange(e.target.value)}
-          className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-sm text-[var(--fg)] focus:border-[var(--teal)] focus:outline-none"
+          className="w-select h-11"
         >
           {(campus?.nodes || []).map((n) => (
             <option key={n.id} value={n.id}>
@@ -42,15 +41,16 @@ export function LocationPicker({
         </select>
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor="loc-exact" className="text-xs font-semibold text-[var(--fg)]">
-          Exact spot <span className="text-[var(--muted)]">(optional)</span>
+      <div>
+        <label htmlFor="loc-exact" className="w-label">
+          Exact spot <span className="opacity-60">(optional)</span>
         </label>
-        <Input
+        <input
           id="loc-exact"
           placeholder="e.g. 2nd floor reading table near window"
           value={locationText}
           onChange={(e) => onTextChange(e.target.value)}
+          className="w-input h-11"
         />
       </div>
     </div>

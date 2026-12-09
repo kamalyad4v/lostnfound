@@ -1,0 +1,569 @@
+.melli-home {
+  --ink: #0d0b1a;
+  --muted-home: #4a4568;
+  --lilac: #e7e3fb;
+  --num: #cfc6f6;
+  --num-dark: rgba(214, 203, 255, 0.55);
+  --violet: #5b3bd1;
+  --pad: clamp(18px, 3.2vw, 46px);
+  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--lilac);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.melli-home * {
+  box-sizing: border-box;
+}
+
+.melli-home h1,
+.melli-home h2,
+.melli-home h3 {
+  font-family: var(--font-poppins), "Poppins", system-ui, sans-serif;
+}
+
+.melli-home a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* NAV (fixed) */
+.melli-home .nav {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  padding: 18px var(--pad) 0;
+  pointer-events: none;
+  transition: color 0.5s ease;
+}
+
+.melli-home .nav > * {
+  pointer-events: auto;
+}
+
+.melli-home .logo {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin-right: clamp(28px, 5vw, 66px);
+}
+
+.melli-home .logo svg {
+  width: 38px;
+  height: 38px;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.melli-home .logo:hover svg {
+  transform: rotate(90deg);
+}
+
+.melli-home .nav__links {
+  display: flex;
+  gap: clamp(22px, 4.5vw, 58px);
+  font-size: 15.5px;
+  font-weight: 400;
+}
+
+.melli-home .nav__links a {
+  position: relative;
+}
+
+.melli-home .nav__links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+
+.melli-home .nav__links a:hover::after {
+  transform: scaleX(1);
+}
+
+.melli-home .nav__cta {
+  margin-left: auto;
+  font-weight: 600;
+  font-size: 16px;
+  padding-right: clamp(0px, 4vw, 70px);
+}
+
+.melli-home .badge {
+  position: fixed;
+  z-index: 30;
+  right: var(--pad);
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #2b2550;
+  transition: color 0.5s ease;
+}
+
+.melli-home .badge b {
+  font-weight: 700;
+  color: var(--violet);
+}
+
+.melli-home .badge svg {
+  width: 20px;
+  height: 20px;
+}
+
+body.on-dark .melli-home .nav,
+body.on-dark .melli-home .badge {
+  color: #fff;
+}
+
+body.on-dark .melli-home .badge b {
+  color: #d9ccff;
+}
+
+/* BEE CANVAS */
+#bee {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+#bee.ready {
+  opacity: 1;
+}
+
+/* SECTIONS */
+.melli-home section {
+  position: relative;
+  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.melli-home .flower {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+  max-width: none;
+}
+
+/* HERO */
+.melli-home .hero {
+  background: #e4e0fa url("https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261016_130303_301c35dd-e2d1-4b40-a396-2b53f884d787.png") center/cover no-repeat;
+  overflow: visible;
+  z-index: 3;
+}
+
+.melli-home .hero h1 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 15.5vh;
+  text-align: center;
+  font-weight: 800;
+  font-size: clamp(42px, 6.25vw, 112px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  text-shadow: 0 0 40px rgba(255, 255, 255, 0.35);
+  will-change: transform;
+  z-index: 2;
+}
+
+.melli-home .hero h1 .line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+
+.melli-home .hero h1 .line span {
+  display: inline-block;
+  transform: translateY(110%);
+}
+
+body.loaded .melli-home .hero h1 .line span {
+  animation: melli-rise 1.1s cubic-bezier(0.2, 0.8, 0.15, 1) forwards;
+}
+
+.melli-home .hero h1 .line:nth-child(2) span {
+  animation-delay: 0.12s;
+}
+
+@keyframes melli-rise {
+  to {
+    transform: translateY(0);
+  }
+}
+
+.melli-home .hero__side {
+  position: absolute;
+  right: clamp(24px, 6.5vw, 120px);
+  top: 59vh;
+  width: min(260px, 80vw);
+  z-index: 2;
+  opacity: 0;
+}
+
+body.loaded .melli-home .hero__side {
+  animation: melli-fade 1s 0.7s ease forwards;
+}
+
+.melli-home .hero__side p {
+  font-size: clamp(15px, 1.45vw, 20px);
+  line-height: 1.32;
+  color: var(--muted-home);
+  font-weight: 400;
+}
+
+@keyframes melli-fade {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.melli-home .join {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 40px;
+  font-weight: 600;
+  font-size: clamp(15px, 1.4vw, 19px);
+}
+
+.melli-home .join i {
+  width: 25px;
+  height: 32px;
+  border: 1.8px solid currentColor;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  transition: transform 0.35s ease, background 0.35s;
+}
+
+.melli-home .join i svg {
+  width: 9px;
+  height: 9px;
+}
+
+.melli-home .join:hover i {
+  transform: translateX(4px);
+}
+
+.melli-home .hero .flower--cosmos {
+  width: clamp(420px, 64vw, 1100px);
+  left: -14vw;
+  bottom: -24vw;
+  transform-origin: 60% 40%;
+  filter: drop-shadow(0 30px 40px rgba(80, 50, 160, 0.18));
+  z-index: 1;
+}
+
+/* SHARED TYPE */
+.melli-home .num {
+  font-weight: 600;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  font-size: clamp(110px, 15vw, 250px);
+  color: var(--num);
+}
+
+.melli-home .title {
+  font-weight: 700;
+  font-size: clamp(30px, 3.4vw, 56px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.melli-home .copy {
+  margin-top: 22px;
+  font-size: clamp(13.5px, 1.05vw, 16px);
+  line-height: 1.6;
+  color: var(--muted-home);
+  max-width: 420px;
+}
+
+.melli-home .reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 1s ease, transform 1.1s cubic-bezier(0.2, 0.8, 0.15, 1);
+}
+
+.melli-home .in .reveal {
+  opacity: 1;
+  transform: none;
+}
+
+.melli-home .in .reveal.d1 {
+  transition-delay: 0.1s;
+}
+
+.melli-home .in .reveal.d2 {
+  transition-delay: 0.22s;
+}
+
+.melli-home .in .reveal.d3 {
+  transition-delay: 0.34s;
+}
+
+/* SECTION 01 */
+.melli-home .s1 {
+  background: linear-gradient(180deg, #e4e0fa 0%, #ece9fc 100%);
+  z-index: 2;
+}
+
+.melli-home .s1 .flower--hang {
+  width: clamp(380px, 46vw, 820px);
+  left: -9vw;
+  top: -14vw;
+  transform-origin: 50% 0%;
+}
+
+.melli-home .s1 .num {
+  position: absolute;
+  left: 6vw;
+  top: 50vh;
+}
+
+.melli-home .s1 .text {
+  position: absolute;
+  left: 50vw;
+  top: 41vh;
+  width: min(520px, 44vw);
+}
+
+/* SECTION 02 (dark) */
+.melli-home .s2 {
+  background: #3a1f8c url("https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261017_132814_c3d2b090-c27d-49d1-8107-66d0cfa216c2.png") center/cover no-repeat;
+  color: #fff;
+  z-index: 3;
+}
+
+.melli-home .s2::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(25, 10, 70, 0.45) 0%, rgba(25, 10, 70, 0) 55%);
+}
+
+.melli-home .s2 .num {
+  color: var(--num-dark);
+  position: relative;
+}
+
+.melli-home .s2 .text {
+  position: absolute;
+  left: 6vw;
+  top: 22vh;
+  width: min(500px, 46vw);
+  z-index: 3;
+}
+
+.melli-home .s2 .title {
+  margin-top: 22px;
+}
+
+.melli-home .s2 .copy {
+  color: rgba(240, 234, 255, 0.82);
+}
+
+.melli-home .s2 .flower--iris {
+  width: clamp(380px, 46vw, 820px);
+  right: -8vw;
+  bottom: -20vw;
+  transform-origin: 30% 30%;
+  filter: drop-shadow(0 40px 60px rgba(20, 0, 60, 0.45));
+  z-index: 2;
+}
+
+/* SECTION 03 */
+.melli-home .s3 {
+  background: linear-gradient(180deg, #ece9fc 0%, #e7e3fb 100%);
+  z-index: 1;
+}
+
+.melli-home .s3 .flower--passion {
+  width: clamp(360px, 42vw, 760px);
+  left: -10vw;
+  top: 6vh;
+  transform-origin: 40% 50%;
+}
+
+.melli-home .s3 .text {
+  position: absolute;
+  left: 54vw;
+  top: 26vh;
+  width: min(500px, 40vw);
+}
+
+.melli-home .s3 .title {
+  margin-top: 24px;
+}
+
+/* FOOTER */
+.melli-home .foot {
+  background: #e7e3fb;
+  height: 100vh;
+  z-index: 1;
+}
+
+.melli-home .foot .brand {
+  position: absolute;
+  left: var(--pad);
+  bottom: 80px;
+}
+
+.melli-home .foot .brand strong {
+  display: block;
+  font-size: clamp(30px, 3vw, 46px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.melli-home .foot .brand span {
+  font-size: 14px;
+  color: var(--muted-home);
+}
+
+.melli-home .foot .cols {
+  position: absolute;
+  right: calc(var(--pad) + 120px);
+  bottom: 80px;
+  display: flex;
+  gap: 64px;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.melli-home .foot .cols a {
+  display: block;
+  line-height: 1.9;
+}
+
+.melli-home .foot .cols a:hover {
+  color: var(--violet);
+}
+
+.melli-home .foot .cta {
+  position: absolute;
+  left: 50%;
+  top: 18vh;
+  transform: translateX(-50%);
+  text-align: center;
+  width: min(92vw, 720px);
+}
+
+.melli-home .foot .cta .title {
+  font-size: clamp(30px, 3.6vw, 60px);
+}
+
+/* LOADER */
+.melli-home .loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--lilac);
+  display: grid;
+  place-items: center;
+  transition: opacity 0.8s ease, visibility 0.8s;
+}
+
+.melli-home .loader.done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.melli-home .loader svg {
+  width: 46px;
+  height: 46px;
+  animation: melli-spin 1.6s linear infinite;
+}
+
+@keyframes melli-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* MOBILE */
+@media (max-width: 760px) {
+  .melli-home .nav__links {
+    display: none;
+  }
+
+  .melli-home .hero h1 {
+    top: 14vh;
+  }
+
+  .melli-home .hero__side {
+    top: auto;
+    bottom: 14vh;
+    right: 18px;
+    width: 62vw;
+  }
+
+  .melli-home .hero .flower--cosmos {
+    width: 110vw;
+    left: -38vw;
+    bottom: -55vw;
+  }
+
+  .melli-home .s1 .num {
+    top: 16vh;
+    left: auto;
+    right: 6vw;
+  }
+
+  .melli-home .s1 .text,
+  .melli-home .s3 .text {
+    left: 18px;
+    right: 18px;
+    width: auto;
+    top: auto;
+    bottom: 10vh;
+  }
+
+  .melli-home .s2 .text {
+    left: 18px;
+    right: 18px;
+    width: auto;
+    top: 14vh;
+  }
+
+  .melli-home .s3 .flower--passion {
+    width: 90vw;
+  }
+
+  .melli-home .foot .cols {
+    right: 18px;
+    bottom: 150px;
+    gap: 30px;
+  }
+
+  .melli-home .foot .brand {
+    bottom: 150px;
+  }
+}

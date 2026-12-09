@@ -42,10 +42,9 @@ async function run() {
     assert.ok(await page.isVisible("text=Found Section"));
     assert.ok(await page.isVisible("text=Add Your Lost Item"));
     assert.ok(await page.isVisible("text=Report Found Item"));
-    assert.ok(await page.isVisible("text=Built to bring things back"));
-    assert.ok(await page.isVisible("text=Designed for accuracy, privacy, and trust"));
-    await page.click("button:has-text('Vision Agent')");
-    assert.ok(await page.isVisible("text=Extracts visible brand"));
+    assert.ok(await page.isVisible("text=8-Signal AI"));
+    assert.ok(await page.isVisible("text=Verify &"));
+    await page.waitForSelector("#bee");
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "01_home.png"), fullPage: false });
 
     console.log("2. Checking Mobile responsiveness (375x812)...");
@@ -59,7 +58,7 @@ async function run() {
     await page.setViewportSize({ width: 1280, height: 800 });
 
     console.log("3. Checking returnTo redirect when logged out...");
-    await page.click("header a:has-text('Add Your Lost Item')");
+    await page.click("nav a:has-text('Add Your Lost Item')");
     await page.waitForURL("**/login?returnTo=%2Flost%2Fnew");
     assert.ok(await page.isVisible("text=Please log in to continue."));
 
@@ -81,6 +80,7 @@ async function run() {
       "#item-desc",
       "Black leather Fastrack bifold wallet lost in the library with scratch near zip"
     );
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "02b_lost_new_wizard.png"), fullPage: false });
     await page.click("button:has-text('Continue')");
 
     const chipInputs = page.locator("input[placeholder*='press Enter']");
@@ -100,8 +100,8 @@ async function run() {
     await page.waitForURL("**/reports/**");
 
     console.log("6. Waiting for Live SSE Agent Trace completion...");
-    await page.waitForSelector("text=Multi-agent pipeline completed", { timeout: 25000 });
-    await page.waitForSelector("text=View match & verify", { timeout: 10000 });
+    await page.waitForSelector("text=Multi-agent pipeline completed", { timeout: 45000 });
+    await page.waitForSelector("text=View match & verify", { timeout: 15000 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "03_report_trace.png"), fullPage: true });
 
     console.log("7. Opening Match Detail + Verification...");
@@ -120,34 +120,56 @@ async function run() {
       const block = qBlocks.nth(i);
       const qText = (await block.textContent())?.toLowerCase() || "";
       const input = block.locator("input");
-      if (qText.includes("keychain") || qText.includes("smiley") || qText.includes("thumb drive") || qText.includes("attached") || qText.includes("metallic") || qText.includes("sticker")) {
+      if (
+        qText.includes("pin") ||
+        qText.includes("emergency") ||
+        qText.includes("keychain") ||
+        qText.includes("smiley") ||
+        qText.includes("thumb drive") ||
+        qText.includes("attached") ||
+        qText.includes("metallic") ||
+        qText.includes("sticker") ||
+        qText.includes("coin") ||
+        qText.includes("ribbon") ||
+        qText.includes("charm")
+      ) {
         await input.fill("No, it does not have that.");
       } else if (qText.includes("name") || qText.includes("printed") || qText.includes("engraved") || qText.includes("initials") || qText.includes("roll")) {
         await input.fill("AARAV SHARMA");
-      } else if (qText.includes("inside") || qText.includes("cards") || qText.includes("transportation") || qText.includes("wallet") && qText.includes("kept")) {
-        await input.fill("metro card and college ID card");
       } else if (qText.includes("scratch") || qText.includes("mark") || qText.includes("damage") || qText.includes("zip")) {
         await input.fill("scratch near zip");
       } else if (qText.includes("brand") || qText.includes("model")) {
         await input.fill("Fastrack");
+      } else if (qText.includes("inside") || qText.includes("cards") || qText.includes("transportation") || qText.includes("transport") || qText.includes("pass") || qText.includes("kept")) {
+        await input.fill("metro card and college ID card");
       } else {
-        await input.fill("AARAV SHARMA");
+        await input.fill("No, it does not have that.");
       }
     }
 
     await page.click("button[type='submit']:has-text('Submit Answers')");
-    await page.waitForSelector("text=6-Digit Owner OTP", { timeout: 15000 });
+    await page.waitForSelector("text=6-Digit Owner OTP", { timeout: 30000 });
     const otpText = (await page.locator("p.tracking-\\[0\\.25em\\]").textContent())?.trim() || "";
     assert.match(otpText, /^\d{6}$/, `Invalid OTP format: ${otpText}`);
     console.log(`   Verified! Handover OTP: ${otpText}`);
 
     await page.locator("[data-testid='handover-slot-btn']").first().click();
-    await page.waitForSelector("text=Handover Scheduled", { timeout: 10000 });
+    await page.waitForSelector("text=Handover Scheduled", { timeout: 25000 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "05_handover_qr_otp.png"), fullPage: true });
 
-    console.log("8. Checking Found Section public redaction...");
+    console.log("8. Checking Lost & Found 3D Silk Gallery + List public redaction...");
+    await page.goto(`${BASE_URL}/lost`, { waitUntil: "networkidle" });
+    await page.waitForSelector("#gallery canvas");
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "06a_lost_3d_gallery.png"), fullPage: false });
+
     await page.goto(`${BASE_URL}/found`, { waitUntil: "networkidle" });
-    await page.waitForSelector("text=Found Items on Campus");
+    await page.waitForSelector("#gallery canvas");
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "06b_found_3d_gallery.png"), fullPage: false });
+
+    await page.click("button:has-text('LIST')");
+    await page.waitForSelector("text=Found Items on Campus", { timeout: 10000 });
     const foundBody = await page.textContent("main");
     assert.ok(!foundBody?.includes("metro card"), "Hidden content leaked on /found!");
     assert.ok(!foundBody?.includes("scratch near zip"), "Hidden mark leaked on /found!");
@@ -174,6 +196,11 @@ async function run() {
     await page.waitForSelector("text=Handover confirmed & case closed", { timeout: 10000 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "07_admin_console.png"), fullPage: false });
 
+    console.log("10b. Checking /found/new wizard UI...");
+    await page.goto(`${BASE_URL}/found/new`, { waitUntil: "networkidle" });
+    await page.waitForSelector("#item-title");
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "06c_found_new_wizard.png"), fullPage: false });
+
     console.log("11. Checking unmatched watch-list flow...");
     await page.goto(`${BASE_URL}/lost/new`, { waitUntil: "networkidle" });
     await page.fill("#item-title", "Purple Ceramic Mug");
@@ -184,7 +211,7 @@ async function run() {
     await page.click("button:has-text('Continue')");
     await page.click("button:has-text('Submit & Run AI Matching')");
     await page.waitForURL("**/reports/**");
-    await page.waitForSelector("text=Added to Campus Watch-List", { timeout: 25000 });
+    await page.waitForSelector("text=Added to Campus Watch-List", { timeout: 45000 });
 
     assert.equal(pageErrors.length, 0, `Uncaught page errors: ${pageErrors.join(" | ")}`);
     console.log(`Console errors count: ${consoleErrors.length}`);

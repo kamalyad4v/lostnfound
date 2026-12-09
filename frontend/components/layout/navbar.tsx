@@ -28,6 +28,16 @@ export function Navbar() {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  if (
+    pathname === "/" ||
+    pathname === "/lost" ||
+    pathname === "/found" ||
+    pathname.startsWith("/lost/new") ||
+    pathname.startsWith("/found/new")
+  ) {
+    return null;
+  }
+
   const navItems = [
     { label: "Lost Section", href: "/lost", protected: false },
     { label: "Found Section", href: "/found", protected: false },

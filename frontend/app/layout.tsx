@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { DM_Mono, Fraunces, Newsreader, Oswald, Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import "./globals.css";
 import { BRAND, TAGLINE } from "@/lib/constants";
 import { Providers } from "@/components/providers";
@@ -19,6 +19,35 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-poppins",
+  display: "swap",
+});
+
+const oswald = Oswald({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-oswald",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
+
+const dmMono = DM_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-dm-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: `${BRAND} – ${TAGLINE}`,
   description:
@@ -33,7 +62,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
-        className={`${fraunces.variable} ${plusJakarta.variable} min-h-screen antialiased bg-[var(--bg)] text-[var(--fg)]`}
+        className={`${fraunces.variable} ${plusJakarta.variable} ${poppins.variable} ${oswald.variable} ${newsreader.variable} ${dmMono.variable} min-h-screen antialiased bg-[var(--bg)] text-[var(--fg)]`}
       >
         <Providers>
           <a

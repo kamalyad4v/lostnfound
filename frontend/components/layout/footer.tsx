@@ -1,9 +1,22 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { BRAND, TAGLINE } from "@/lib/constants";
 import { BrandLogo } from "./logo";
 
 export function Footer() {
+  const pathname = usePathname();
+  if (
+    pathname === "/" ||
+    pathname === "/lost" ||
+    pathname === "/found" ||
+    pathname.startsWith("/lost/new") ||
+    pathname.startsWith("/found/new")
+  ) {
+    return null;
+  }
   return (
     <footer className="border-t border-[var(--border)] bg-[var(--card)] mt-16">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

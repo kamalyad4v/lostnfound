@@ -1,7 +1,5 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
-
 export function DateTimeWindowPicker({
   mode,
   timeFrom,
@@ -21,15 +19,16 @@ export function DateTimeWindowPicker({
 }) {
   if (mode === "found") {
     return (
-      <div className="space-y-1.5">
-        <label htmlFor="found-at" className="text-xs font-semibold text-[var(--fg)]">
+      <div>
+        <label htmlFor="found-at" className="w-label">
           When did you find it? *
         </label>
-        <Input
+        <input
           id="found-at"
           type="datetime-local"
           value={foundAt}
           onChange={(e) => onFoundAtChange(e.target.value)}
+          className="w-input h-11"
         />
       </div>
     );
@@ -37,26 +36,28 @@ export function DateTimeWindowPicker({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="space-y-1.5">
-        <label htmlFor="time-from" className="text-xs font-semibold text-[var(--fg)]">
+      <div>
+        <label htmlFor="time-from" className="w-label">
           Last seen from *
         </label>
-        <Input
+        <input
           id="time-from"
           type="datetime-local"
           value={timeFrom}
           onChange={(e) => onTimeFromChange(e.target.value)}
+          className="w-input h-11"
         />
       </div>
-      <div className="space-y-1.5">
-        <label htmlFor="time-to" className="text-xs font-semibold text-[var(--fg)]">
+      <div>
+        <label htmlFor="time-to" className="w-label">
           Last seen until *
         </label>
-        <Input
+        <input
           id="time-to"
           type="datetime-local"
           value={timeTo}
           onChange={(e) => onTimeToChange(e.target.value)}
+          className="w-input h-11"
         />
       </div>
     </div>
