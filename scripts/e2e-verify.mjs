@@ -120,12 +120,16 @@ async function run() {
       const block = qBlocks.nth(i);
       const qText = (await block.textContent())?.toLowerCase() || "";
       const input = block.locator("input");
-      if (qText.includes("keychain") || qText.includes("smiley") || qText.includes("thumb drive")) {
+      if (qText.includes("keychain") || qText.includes("smiley") || qText.includes("thumb drive") || qText.includes("attached") || qText.includes("metallic") || qText.includes("sticker")) {
         await input.fill("No, it does not have that.");
-      } else if (qText.includes("inside") || qText.includes("cards")) {
+      } else if (qText.includes("name") || qText.includes("printed") || qText.includes("engraved") || qText.includes("initials") || qText.includes("roll")) {
+        await input.fill("AARAV SHARMA");
+      } else if (qText.includes("inside") || qText.includes("cards") || qText.includes("transportation") || qText.includes("wallet") && qText.includes("kept")) {
         await input.fill("metro card and college ID card");
-      } else if (qText.includes("scratch") || qText.includes("mark") || qText.includes("sticker")) {
+      } else if (qText.includes("scratch") || qText.includes("mark") || qText.includes("damage") || qText.includes("zip")) {
         await input.fill("scratch near zip");
+      } else if (qText.includes("brand") || qText.includes("model")) {
+        await input.fill("Fastrack");
       } else {
         await input.fill("AARAV SHARMA");
       }
@@ -137,7 +141,7 @@ async function run() {
     assert.match(otpText, /^\d{6}$/, `Invalid OTP format: ${otpText}`);
     console.log(`   Verified! Handover OTP: ${otpText}`);
 
-    await page.click("button:has-text('Today, 4:00 PM')");
+    await page.locator("[data-testid='handover-slot-btn']").first().click();
     await page.waitForSelector("text=Handover Scheduled", { timeout: 10000 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "05_handover_qr_otp.png"), fullPage: true });
 

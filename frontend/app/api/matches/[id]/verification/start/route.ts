@@ -57,8 +57,11 @@ export async function POST(
 
       const verifId = crypto.randomUUID();
       const inserted = await dbQuery<typeof verif & { id: string }>(
-        `INSERT INTO verifications (id, match_id, claimant_id, questions_json, attempts, result, started_at, updated_at)
-         VALUES ($1, $2, $3, $4::jsonb, 3, 'pending', NOW(), NOW())
+        `INSERT INTO verifications (
+           id, match_id, claimant_id, questions_json, answers_json, grades_json,
+           attempts, clarifying_used, result, started_at, updated_at
+         )
+         VALUES ($1, $2, $3, $4::jsonb, '[]'::jsonb, '[]'::jsonb, 3, false, 'pending', NOW(), NOW())
          RETURNING *`,
         [verifId, id, currentUser.id, JSON.stringify(gen.questions)]
       );

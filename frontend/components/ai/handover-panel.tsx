@@ -102,6 +102,7 @@ export function HandoverPanel({
               <button
                 key={slot}
                 type="button"
+                data-testid="handover-slot-btn"
                 disabled={busy || matchState === "closed" || viewerRole === "finder"}
                 onClick={() => void chooseSlot(slot)}
                 className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition-all cursor-pointer disabled:cursor-default ${
